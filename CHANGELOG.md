@@ -4,9 +4,11 @@ All notable changes to the OC Agent Protocol specification.
 
 ## [Unreleased]
 
-### Changed — 2026-11-29: an anchor covers the signed envelope
+## [2.0.0] — 2026-11-29 — an anchor covers the signed envelope
 
-No canonical-message, id or signature change; `v` stays 1. What changes is which anchors count, and what an audit does with a revocation that is not anchored. An anchor over an id, as 1.11 made them, no longer counts: stamp the envelope's `anchor_digest` again.
+**Major release.** An audit can now give a different result from 1.11 for the same envelopes (v83: ok becomes `E_REVOKED`; an anchor over an id stops counting), and a change of result in a spec at 1.0 or later takes a major. No canonical-message, id or signature change; `v` stays 1. What changes is which anchors count, and what an audit does with a revocation that is not anchored. An anchor over an id, as 1.11 made them, no longer counts: stamp the envelope's `anchor_digest` again.
+
+### Changed
 
 - **§5.5, §5.6 (new), §9.2.** An action's or a revocation's OTS anchor covers `anchor_digest`, the SHA-256 of its canonical message followed by LF and a `sig: ` line carrying the signature in standard padded base64. A proof over the `id` anchors nothing: the id leaves out the signature, so its bytes can exist before anyone signs them. `canonical_sig` is defined in §5.6 itself: the verifier's BIP-322 base64 decode of `sig.value` (`smp` prefix dropped, whitespace ignored, either RFC 4648 alphabet, padding optional), re-encoded as RFC 4648 §4 padded base64, so every text of one signature has one digest. It equals OC Vote's `canonical_sig`. Copies with different signature bytes each have their own, and an envelope's anchor is the lowest verified anchor among its copies.
 - **§5.5, §8.6.** An anchor shows that the signature existed when its block was mined. It bounds the signing from above and never fixes `signed_at`. An audit reports the anchor's block height; a caller comparing it with `expires_at` allows for a header's time.
