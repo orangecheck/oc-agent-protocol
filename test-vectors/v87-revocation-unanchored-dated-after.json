@@ -1,0 +1,85 @@
+{
+    "description": "SPEC §9.3: neither envelope is anchored, and the revocation is dated an hour after the action. The revoker's own date puts it later, so it has no effect on the action in an audit: ok, with signed_at the agent's claim",
+    "kind": "action",
+    "inputs": {
+        "address": "bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw",
+        "content_hash": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "content_length": 1024,
+        "content_mime": "application/vnd.oc-lock+json",
+        "signed_at": "2026-04-24T11:00:00Z",
+        "delegation_id": "be6f88b7d00bf88b60c9279e3df8abd40406c21daedd8a04afa9fca60620c18d",
+        "scope_exercised": "lock:seal(recipient=bc1qalice000000000000000000000000000000000)",
+        "content_ref": null,
+        "ots": null
+    },
+    "expected": {
+        "canonical_message": "oc-agent:action:v1\naddress: bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw\ncontent_hash: sha256:3333333333333333333333333333333333333333333333333333333333333333\ncontent_length: 1024\ncontent_mime: application/vnd.oc-lock+json\nsigned_at: 2026-04-24T11:00:00Z\ndelegation_id: be6f88b7d00bf88b60c9279e3df8abd40406c21daedd8a04afa9fca60620c18d\nscope_exercised: lock:seal(recipient=bc1qalice000000000000000000000000000000000)",
+        "canonical_message_bytes_len": 413,
+        "id": "a89d06708adf1aed18471147e90031a919d175925f7706e38652ccd8c8dc8da2",
+        "envelope": {
+            "v": 1,
+            "kind": "agent-action",
+            "id": "a89d06708adf1aed18471147e90031a919d175925f7706e38652ccd8c8dc8da2",
+            "content": {
+                "hash": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+                "length": 1024,
+                "mime": "application/vnd.oc-lock+json",
+                "ref": null
+            },
+            "signer": {
+                "address": "bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw",
+                "alg": "bip322"
+            },
+            "signed_at": "2026-04-24T11:00:00Z",
+            "delegation_id": "be6f88b7d00bf88b60c9279e3df8abd40406c21daedd8a04afa9fca60620c18d",
+            "scope_exercised": "lock:seal(recipient=bc1qalice000000000000000000000000000000000)",
+            "ots": null,
+            "sig": {
+                "alg": "bip322",
+                "pubkey": "bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw",
+                "value": "AkcwRAIgJRFGITRXpHMxTJwPtNpoRnY6xAJU25Iy0jQwMdn6vXkCIAITo1z1BrTJBQAUJylf8gdsXfLlr6r9fSBjaR+8ZUCEASEDG4TFVnsSZECZXT7VqroFZdceGDRgSBn/nBf16dXdB48="
+            }
+        }
+    },
+    "anchor_check": {
+        "anchor_message": "oc-agent:action:v1\naddress: bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw\ncontent_hash: sha256:3333333333333333333333333333333333333333333333333333333333333333\ncontent_length: 1024\ncontent_mime: application/vnd.oc-lock+json\nsigned_at: 2026-04-24T11:00:00Z\ndelegation_id: be6f88b7d00bf88b60c9279e3df8abd40406c21daedd8a04afa9fca60620c18d\nscope_exercised: lock:seal(recipient=bc1qalice000000000000000000000000000000000)\nsig: AkcwRAIgJRFGITRXpHMxTJwPtNpoRnY6xAJU25Iy0jQwMdn6vXkCIAITo1z1BrTJBQAUJylf8gdsXfLlr6r9fSBjaR+8ZUCEASEDG4TFVnsSZECZXT7VqroFZdceGDRgSBn/nBf16dXdB48=",
+        "anchor_message_bytes_len": 563,
+        "anchor_digest": "caf1310b2da16e6a84a32fa377d547997d638478753376323c8b3d9b8649e655",
+        "revocations": [
+            {
+                "envelope": {
+                    "v": 1,
+                    "kind": "agent-revocation",
+                    "id": "a7db3a2a24033655185a0014eab8fd84d74f18fd6d8bd45e39f702f322c0fc11",
+                    "delegation_id": "be6f88b7d00bf88b60c9279e3df8abd40406c21daedd8a04afa9fca60620c18d",
+                    "signer": {
+                        "address": "bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw",
+                        "alg": "bip322"
+                    },
+                    "reason": "",
+                    "signed_at": "2026-04-24T12:00:00Z",
+                    "ots": null,
+                    "sig": {
+                        "alg": "bip322",
+                        "pubkey": "bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw",
+                        "value": "AkcwRAIgT3SDr/H6BzvjVy17qC9qgtKsVBsWe0ewq1yMrZ226acCICH5KtDlMhu+cfUyNIa7ey05qWTN4bEClNx8thakK5wfASEDG4TFVnsSZECZXT7VqroFZdceGDRgSBn/nBf16dXdB48="
+                    }
+                },
+                "canonical_message": "oc-agent:revocation:v1\naddress: bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw\ndelegation_id: be6f88b7d00bf88b60c9279e3df8abd40406c21daedd8a04afa9fca60620c18d\nreason: \nsigned_at: 2026-04-24T12:00:00Z",
+                "id": "a7db3a2a24033655185a0014eab8fd84d74f18fd6d8bd45e39f702f322c0fc11",
+                "anchor_message": "oc-agent:revocation:v1\naddress: bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw\ndelegation_id: be6f88b7d00bf88b60c9279e3df8abd40406c21daedd8a04afa9fca60620c18d\nreason: \nsigned_at: 2026-04-24T12:00:00Z\nsig: AkcwRAIgT3SDr/H6BzvjVy17qC9qgtKsVBsWe0ewq1yMrZ226acCICH5KtDlMhu+cfUyNIa7ey05qWTN4bEClNx8thakK5wfASEDG4TFVnsSZECZXT7VqroFZdceGDRgSBn/nBf16dXdB48=",
+                "anchor_digest": "a6555c19bd11e4b23c0d9cb1343b5d1565fd9d341e13277e4097bd75601b255f"
+            }
+        ],
+        "anchors": {},
+        "expected": {
+            "outcome": "ok",
+            "action_anchor": null,
+            "revocation_anchor": null
+        },
+        "outcome_under_1_11": "ok"
+    },
+    "cross_refs": {
+        "delegation_vector": "v71-sig-p2wpkh-delegation.json"
+    }
+}

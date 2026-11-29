@@ -185,7 +185,7 @@ delegation_id: <64-hex>
 scope_exercised: <scope string>
 ```
 
-Each line LF-terminated; no trailing LF after `scope_exercised`. The first line is the literal 18-byte string `oc-agent:action:v1` — a domain separator distinct from OC Stamp's `oc-stamp:v1`. An OC Stamp verifier that does not recognize the `oc-agent:action:v1` preamble treats the envelope as an OC Stamp with extension fields (per unknown-field tolerance, §6.3) and still reports correct authorship and priority; only authority verification (§8.3) requires OC Agent support.
+Each line LF-terminated; no trailing LF after `scope_exercised`. The first line is the literal 18-byte string `oc-agent:action:v1` — a domain separator distinct from OC Stamp's `oc-stamp:v1`. An OC Stamp verifier that does not recognize the `oc-agent:action:v1` preamble treats the envelope as an OC Stamp with extension fields (per unknown-field tolerance, §6.3) and still reports correct authorship; authority verification (§8.3) and the anchor, which covers the signed action (§5.5), require OC Agent support.
 
 ### 5.2 Envelope id
 
@@ -249,7 +249,32 @@ Anchoring is **optional but recommended** for agent-actions. Anchoring serves tw
 1. **Priority.** Establishes that the action predated any subsequent revocation of the delegation (§9.3).
 2. **Durability.** Makes the action publicly auditable regardless of whether any Nostr relay still carries it.
 
-When anchored, the procedure is identical to OC Stamp §6: submit `id` to one or more OTS calendars; upgrade the proof to confirmed when the anchor block is mined.
+When anchored, the procedure is OC Stamp §6 with `anchor_digest(A)` (§5.6) in place of `id`: once `A` is signed, submit the 32 bytes of `anchor_digest(A)` to one or more OTS calendars, and upgrade the proof to confirmed when the anchor block is mined. The proof is walked from `anchor_digest(A)` (OC Stamp §6.3 step 2). A proof over `id` anchors nothing.
+
+**Why the signed bytes.** `id` hashes the canonical message, which holds no signature, so its bytes can exist before anyone signs them: every field of an action is public or chosen by its maker, and anyone can stamp an action's text before the agent's key signs it. An anchor over `id` dates the text, not the signature. An anchor over `anchor_digest(A)` shows that the agent's signature existed by its block, because the digest covers the signature (§5.6).
+
+**What an anchor shows.** That `A`'s signature existed when the anchor block was mined. It bounds the signing time from above and never shows that `A.signed_at` is true: an agent can sign at any time before the block and write any `signed_at`. It never shows when the action was published.
+
+**Copies.** Copies of one action share its `id` and can differ in `sig.value`. Copies whose `sig.value` decodes to the same signature bytes (§5.6) share one `anchor_digest`. Copies whose signature bytes differ each have their own: an agent can sign the same id twice, and a legacy BIP-137 signature has other forms that verify (`SECURITY.md` §3.3). A malleated signature can only be made from a signature already seen, so a stamp over it is never earlier than that signature. An action's anchor is the lowest verified anchor among the copies whose signature verified, each proof checked against its own copy's `anchor_digest`.
+
+### 5.6 Computing `anchor_digest`
+
+```
+sig_bytes(e)      := the bytes a verifier decodes from e.sig.value
+canonical_sig(e)  := base64(sig_bytes(e))     // RFC 4648 §4: standard alphabet, padded, no whitespace, no prefix
+anchor_message(e) := canonical_message(e) || LF || "sig: " || canonical_sig(e)
+anchor_digest(e)  := hex(SHA256(anchor_message(e)))
+```
+
+`canonical_message(e)` is the canonical message of an action (§5.1) or a revocation (§9.1), rebuilt from the envelope's parsed signed fields, never taken from the stated `id` or from an event's content bytes. `anchor_message` adds one line, with no trailing LF, as the canonical message has none.
+
+A verifier decodes `sig.value` after dropping BIP-322's `smp` prefix, if any. It ignores whitespace (each character ECMAScript's `\s` matches), reads either RFC 4648 alphabet (§4 or §5, mixed included), with or without padding, and ignores the unused bits of the last character. A copy that does not decode does not verify. The reference verifier, `@orangecheck/bip322`, decodes this way, and from 1.3.0 its `canonicalSignature` gives `canonical_sig`. Every base64 text of one signature therefore has one `anchor_digest`.
+
+`canonical_sig` is defined here in full: the verifier's own BIP-322 base64 decode of `sig.value`, as above, re-encoded in RFC 4648 §4 base64, standard alphabet and padded. It equals OC Vote's `canonical_sig` for a ballot, and neither spec needs the other to compute it.
+
+`anchor_digest` is computed only for a copy whose signature verified. It is not an id: copies of one envelope share `id`, and copies whose signature bytes differ have different digests. No `anchor_digest` is an envelope id: the last line of an anchor message is its `sig:` line, and no canonical message ends in one.
+
+A delegation carries no anchor. A federation revocation carries several signatures and has no anchor form yet (`FEDERATION.md` §4). Vectors v81–v93 fix the digest and the order of §9.3.
 
 ## 6. Canonicalization
 
@@ -417,13 +442,13 @@ Given `D`:
 4. **Scope grammar.** Every entry of `D.scopes` MUST parse per §7.1 and lie within the registry per §7.3 / §7.6. Else `E_BAD_SCOPE_GRAMMAR`.
 5. **Signature verify.** Verify `D.sig.value` under BIP-322 as a signature by `D.principal.address` over ASCII `D.id`. If invalid → `E_BAD_SIG`.
 6. **Temporal check.** If `now < D.issued_at` → `E_NOT_YET_VALID`. If `now >= D.expires_at` → `E_EXPIRED`. Under a sub-delegation chain, every link is checked at `now`.
-7. **Revocation check.** Query §9 revocation registries for a valid revocation targeting `D.id` (§9.4). If one is in effect at or before `now` (§9.3), or its effective time precedes `A.signed_at` (§9.3) → `E_REVOKED`. Only the read floor of relays answering in full, with none cut off (§10.4), can show that none exists.
+7. **Revocation check.** Query §9 revocation registries for a valid revocation targeting `D.id` (§9.4). If one is in effect at or before `now` (§9.3), or its effective time precedes `A.signed_at` (§9.3) → `E_REVOKED`. An audit (§8.6) decides by §9.3's order instead. Only the read floor of relays answering in full, with none cut off (§10.4), can show that none exists.
 
 ### 8.2 Verify the action (core)
 
 Given `A`:
 
-8. **Base stamp check.** Run OC Stamp §8.1 steps 1–5 against `A`, treating `A` as a stamp envelope. This produces `OK_stamp` or an error; a stamp error is returned with code `E_BAD_ACTION_STAMP`.
+8. **Base stamp check.** Run OC Stamp §8.1 steps 1–5 against `A`, treating `A` as a stamp envelope, with the canonical message of §5.1 and, in step 5, the proof walked from `anchor_digest(A)` (§5.6) instead of `id`. This produces `OK_stamp` or an error; a stamp error is returned with code `E_BAD_ACTION_STAMP`.
 
 ### 8.3 Verify authority
 
@@ -465,7 +490,8 @@ If caller policy requires a bond:
 | Check clean | Guarantee |
 |---|---|
 | `E_BAD_SIG` on D | Holder of `D.principal.address` at `issued_at` authorized this delegation. |
-| `E_REVOKED` absent | No revocation is in effect at the time of verification, and none predates the action's signed-at (modulo OTS anchoring, §9.3). |
+| `E_REVOKED` absent | No revocation is in effect at the time of verification, and none predates the action's signed-at (modulo OTS anchoring, §9.3). In an audit, no revocation is placed at or before the action (§9.3). |
+| `E_REVOCATION_UNPLACED` absent | Audit only: no revocation dated at or before the action is left without an order against it (§9.3). |
 | `E_STALE` absent | The action was signed within the verifier's bound of the time of verification. |
 | `E_BAD_ACTION_STAMP` clean | Holder of `D.agent.address` at `A.signed_at` authorized this action. |
 | `E_SCOPE_DENIED` absent | The exercised scope is a legal narrowing of a granted scope. |
@@ -479,12 +505,26 @@ An audit checks a past action as of its own `A.signed_at`, for example to read
 a log of actions. It runs §8.1–8.3 with these changes:
 
 - Step 6 is not run. Step 11 places `A.signed_at` inside the delegation's window.
-- Step 7 refuses only a revocation whose effective time precedes `A.signed_at` (§9.3).
+- Step 7 decides by §9.3's order: `E_REVOKED` for a revocation it places at or
+  before the action, `E_REVOCATION_UNPLACED` for one dated at or before the
+  action that it cannot place.
 - Steps 11a and 11b are not run.
 
-`A.signed_at` is the agent's own claim unless the action carries an OTS anchor
-the verifier has checked (§9.3). An audit result MUST say which, and MUST NOT be
-used to decide whether to act on `A` now.
+`A.signed_at` is the agent's own claim, anchored or not. An anchor the verifier
+has checked (§5.5) shows that `A`'s signature existed when its block was mined.
+An audit result MUST report that block's height, or that the action has no
+verified anchor, and MUST NOT be used to decide whether to act on `A` now.
+
+A caller who needs to know that `A` was signed before `D.expires_at` compares
+the anchor block's time with it. A header's time is its miner's statement,
+held only within consensus bounds (later than the median of the eleven blocks
+before it, at most two hours ahead of the nodes that accepted it), so the
+caller allows a margin for that. Without a verified anchor, nothing in the
+audit bounds when `A` was signed.
+
+An audit that reports `E_REVOCATION_UNPLACED` neither accepts nor refuses `A`:
+a site shows such an action as "revocation time unknown", and neither drops it
+nor counts it as in force.
 
 ## 9. Revocation
 
@@ -504,7 +544,7 @@ Each line LF-terminated; no trailing LF after `signed_at`. The first line is the
 
 A signer MUST write the reason as printable ASCII (0x20–0x7E), at most 128 bytes: a line break would add a line to the signed message. The reason grants and withholds nothing, so a verifier MUST NOT read it to decide. A revocation whose signature and revoker check out revokes whatever its reason holds, even one outside ASCII, holding a control character, or longer than 128 bytes (vectors v34–v36). A reason that is absent or `null` is `""` (vector v40). A reason shown to a person has its control, bidi, invisible and line-separating characters escaped, never dropped.
 
-A verifier decides a revocation on its signed bytes only. `v`, `id`, `kind`, `sig.pubkey` and `sig.alg` are copies outside the signature: a verifier MUST NOT refuse or skip a revocation over them. It computes the id from the signed fields, checks the signature against that id and `signer.address`, and MAY flag a stated `id` or a `kind` that differs (vectors v37, v38, v41, v42). A signature that verifies only against the stated id is not a valid revocation. A revocation's anchor (§9.3) is checked against the computed id.
+A verifier decides a revocation on its signed bytes only. `v`, `id`, `kind`, `sig.pubkey` and `sig.alg` are copies outside the signature: a verifier MUST NOT refuse or skip a revocation over them. It computes the id from the signed fields, checks the signature against that id and `signer.address`, and MAY flag a stated `id` or a `kind` that differs (vectors v37, v38, v41, v42). A signature that verifies only against the stated id is not a valid revocation. A revocation's anchor (§9.3) is checked against its `anchor_digest` (§5.6), built from the computed canonical message.
 
 ### 9.2 Envelope schema
 
@@ -529,27 +569,62 @@ A verifier decides a revocation on its signed bytes only. `v`, `id`, `kind`, `si
 }
 ```
 
-Revocations SHOULD be OTS-anchored so their effective time is provable against a specific Bitcoin block.
+Revocations SHOULD be OTS-anchored so their effective time is provable against a specific Bitcoin block. A revocation is anchored as an action is (§5.5): once signed, its `anchor_digest` (§5.6) goes to the calendars, and a proof over its `id` anchors nothing. Copies of a revocation follow §5.5 too: its anchor is the lowest verified anchor among the copies whose signature verified.
 
 ### 9.3 Effective time
 
 A revocation is effective as of its **anchor time** if OTS-anchored, otherwise as of its `signed_at` (which verifiers MAY treat skeptically).
 
-An action with `signed_at = t_a` and an OTS anchor at block `B_a` is **not revoked** by a revocation with anchor at block `B_r` if `B_a < B_r` (action anchored strictly earlier). If the action is not OTS-anchored, a verifier MUST treat any signed revocation issued before the action's declared `signed_at` as potentially effective — the action cannot prove its priority.
+An anchor counts for priority only when the verifier has checked the proof: it
+MUST commit the envelope's `anchor_digest` (§5.6) and chain to the Bitcoin
+block header at the declared height. The `ots` object is outside the envelope
+signature, so an anchor that has not been checked, or a proof over the
+envelope's `id`, MUST be treated as absent.
 
-This is why OC Agent strongly recommends OTS anchoring of agent-actions whose authority might later be disputed.
+**Order in an audit.** For an action `A` and a valid revocation `R` of a link
+in its chain, let `B_a` be `A`'s anchor height and `B_r` be `R`'s (§5.5), each
+the lowest the verifier checked, or none. `R` gives:
 
-An anchor counts for this comparison only when the verifier has checked the
-proof: the OTS proof MUST commit the envelope's own `id` and chain to the
-Bitcoin block header at the declared height. The `ots` object is outside the
-envelope signature, so an anchor that has not been checked MUST be treated as
-absent for priority. When the action is verifiably anchored and the revocation
-is not, the anchor proves nothing about the revocation's time, and the verifier
-compares `signed_at` values.
+| Action | Revocation | Verdict |
+|---|---|---|
+| anchored at `B_a` | anchored at `B_r` | `E_REVOKED` if `B_r <= B_a`; else no effect |
+| not anchored | anchored | `E_REVOKED`: the action cannot show it existed before `B_r` |
+| anchored | not anchored | `E_REVOCATION_UNPLACED` if `R.signed_at <= A.signed_at`; else no effect |
+| not anchored | not anchored | `E_REVOCATION_UNPLACED` if `R.signed_at <= A.signed_at`; else no effect, as a claim |
+
+Copies of one revocation (one computed id) are one revocation, anchored at the
+lowest verified anchor among them (§9.2): an unanchored copy beside an anchored
+one changes nothing. Over several revocations, and over every link of a chain
+(`SUB-DELEGATION.md` §2.2 step 5), any `E_REVOKED` is the verdict; else any
+`E_REVOCATION_UNPLACED`.
+
+An unanchored revocation never refuses an action in an audit. Its `signed_at`
+is the revoker's own claim, and the principal (or the agent, §9.5) can sign one
+today dated before any action. One dated at or before the action is
+`E_REVOCATION_UNPLACED`: nothing places it before or after the action, so the
+audit neither accepts the action nor refuses it (§8.6). An unanchored record
+makes an anchored signature at most unread, never refused. One dated after the
+action has no effect on it, as a claim: the revoker's own date puts it later.
+
+Against an unanchored revocation, an anchored action is judged by the same two
+claims as an unanchored one. Its anchor shows the signature existed by `B_a`;
+it does not say when before `B_a` the agent signed, so it places nothing
+against a claimed date, and anchoring an action never makes its audit worse.
+An agent that dates an action before a revocation that is not anchored is
+therefore not caught by an audit: anchor the revocation (`SECURITY.md` T9).
+
+This is why OC Agent strongly recommends OTS anchoring of agent-actions whose authority might later be disputed, and of the revocations that end them.
 
 > **Errata (2026-09-24).** Earlier text did not say that an anchor must be
 > verified, or bound to the envelope id, before it is used for priority. No
 > wire change; verdicts on every test vector are unchanged.
+>
+> **Change (2.0.0).** An anchor covers the signed envelope (`anchor_digest`,
+> §5.6), not its `id`; an anchor over the id is absent. A revocation that is
+> not anchored no longer refuses an action in an audit: where 1.11 compared
+> `signed_at` values, an anchored action against an unanchored revocation, or
+> two unanchored envelopes with the revocation dated first, is
+> `E_REVOCATION_UNPLACED`. Live verification is unchanged.
 
 **Live verification.** A revocation is in effect once its effective time is at
 or before the time of verification. From then on a live verifier refuses every
@@ -867,7 +942,8 @@ Client errors MUST use these codes.
 | `E_BAD_SCOPE_GRAMMAR` | A scope string failed §7.1 / §7.3 / §7.6 parsing. |
 | `E_NOT_YET_VALID` | Action or delegation is referenced before `issued_at`. |
 | `E_EXPIRED` | Delegation is past `expires_at` at the verification / action time. |
-| `E_REVOKED` | A valid revocation is in effect at the time of verification, or predates the action per §9.3. |
+| `E_REVOKED` | A valid revocation is in effect at the time of verification, or predates the action per §9.3. In an audit, only an anchored revocation gives it. |
+| `E_REVOCATION_UNPLACED` _(2.0.0)_ | Audit only: a valid revocation that is not anchored is dated at or before the action, and nothing places it before or after the action (§9.3). The action is neither accepted nor refused. |
 | `E_STALE` _(1.7.0)_ | Live verification: `A.signed_at` lies further from the time of verification than the verifier's bound (§8.3 step 11a). |
 | `E_DELEGATION_MISMATCH` | `A.delegation_id` does not equal `D.id`. |
 | `E_AGENT_MISMATCH` | `A.signer.address` does not equal `D.agent.address`. |
@@ -896,7 +972,7 @@ Client errors MUST use these codes.
 - **Action authorship.** Under the BIP-322 assumption, only the holder of `agent.address` could have produced `A`.
 - **Scope containment.** The exercised scope is a deterministic narrowing of a granted scope (§7.4).
 - **Bond at issuance (when declared and re-verified).** The principal has declared and currently carries a sats-bonded × days-unspent signal meeting the verifier's policy.
-- **Priority (when OTS-anchored).** The action's envelope id existed before a specific Bitcoin block — useful to order actions against revocations (§9.3).
+- **Priority (when OTS-anchored).** The action's signature existed when a specific Bitcoin block was mined, because the anchor covers the signed action (§5.5, §5.6) — useful to order actions against anchored revocations (§9.3).
 
 ### 12.2 What OC Agent does NOT prove
 
@@ -904,7 +980,8 @@ Client errors MUST use these codes.
 - **That the action was wise, useful, or desired.** Scope containment is necessary, not sufficient, for "good." The bond is what puts the agent at material risk for acting within scope but against the principal's intent.
 - **Agent-principal communication confidentiality.** Use [OC Lock](https://github.com/orangecheck/oc-lock-protocol) to encrypt delegation instructions in transit to the agent.
 - **Agent identity persistence.** Rotating an agent's Bitcoin key requires a new delegation; the protocol does not re-bind prior actions to a new key.
-- **When an unanchored action was signed.** `A.signed_at` is the agent's own statement. Live verification bounds it by the verifier's clock (§8.3 step 11a); an audit can only report it (§8.6), unless an OTS anchor fixes it.
+- **When an action was signed.** `A.signed_at` is the agent's own statement. Live verification bounds it by the verifier's clock (§8.3 step 11a); an audit can only report it (§8.6). An OTS anchor bounds the signing from above, by its block, and never fixes `signed_at`.
+- **When an envelope was published.** An anchor dates a signature. A revocation signed and anchored early, and kept back, orders before every action anchored after it once it is published (`SECURITY.md` T9e).
 - **Post-quantum authenticity.** secp256k1 breaks under a sufficiently large quantum computer. No PQ layer in v1.
 
 ### 12.3 Trust assumptions
@@ -936,7 +1013,9 @@ A client is OC Agent v1 compliant if and only if:
 - [ ] Parses scope grammar per §7.1 and rejects unknown product/verb in strict mode per §7.3
 - [ ] Reads integer and method values per §7.2 rule 4, and computes the sub-scope relation per §7.4 over every granted constraint, registered or not (§7.6)
 - [ ] Implements all verification steps §8.1–8.3; MAY implement §8.4, and if it does, checks that the bond's attestation is by `principal.address`, or by a wallet linked to it (§8.4 step 15b)
-- [ ] Verifies live at the time of verification, with a freshness bound and single use (§8.1 steps 6–7, §8.3 steps 11a–11b), whenever the result decides whether to act; reports an audit's `A.signed_at` as the agent's claim unless anchored (§8.6)
+- [ ] Verifies live at the time of verification, with a freshness bound and single use (§8.1 steps 6–7, §8.3 steps 11a–11b), whenever the result decides whether to act; reports an audit's `A.signed_at` as the agent's claim, and its verified anchor as a block height the signature existed by (§8.6)
+- [ ] Anchors an action or a revocation over its `anchor_digest` (§5.6), never its `id`; counts an anchor only when the proof commits the `anchor_digest` of a copy whose signature verified, decoding `sig.value` as §5.6 says, and takes the lowest such anchor among the copies (§5.5)
+- [ ] Orders an action against a revocation in an audit by §9.3's table: `E_REVOKED` only for an anchored revocation, `E_REVOCATION_UNPLACED` for an unanchored one dated at or before the action
 - [ ] Publishes delegations to Nostr kind-30083 and revocations to kind-30085 per §10
 - [ ] Queries relays with `#d` and `#t` filters only, pages each read to a short page, and treats a relay that did not answer in full as not heard back; "no revocation" only at the read floor with none cut off, per §10.4
 - [ ] Produces error codes per §11

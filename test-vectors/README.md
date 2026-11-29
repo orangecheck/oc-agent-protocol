@@ -26,7 +26,7 @@ Each `.json` file in this directory is an independent vector. The schema varies 
 }
 ```
 
-`signature_check` is present only in v67–v76, whose envelopes carry real signatures.
+`signature_check` is present only in v67–v76, whose envelopes carry real signatures. `anchor_check` is present only in v81–v93 (see "Anchor vectors" below).
 
 See `SPEC.md` §4.1, §5.1, §9.1 for the canonical-message shape of each envelope kind.
 
@@ -57,6 +57,7 @@ Typical bugs:
 
 - In v01–v66, `sig.value` is a placeholder (e.g. `"AAAA"`), not a signature. Those vectors test the canonical message, the id and the envelope; a verifier that runs them needs its signature check stubbed or skipped.
 - v67–v76 carry real signatures from disclosed burn keys (see "Signature vectors" below). Two wallets signing the same id need not produce the same bytes: an ECDSA wallet may not use RFC 6979 nonces, and a BIP-340 (P2TR) signature takes fresh auxiliary randomness. The assertion is that a signature **verifies**, never that it equals a stored one.
+- v81–v93 carry real signatures from the same keys, and their `anchor_digest` covers the stored signature: an implementation checks the digest of the envelope as stored, never of one it signs again.
 
 ## Test harness
 
@@ -67,6 +68,7 @@ The `@orangecheck/agent-core` suite in `oc-packages/agent-core/` loads this dire
 3. Envelope fields re-serialize to the declared RFC 8785 canonical form.
 4. Sub-scope relation computations (where vectors provide exercised/granted pairs) return the declared accept/reject.
 5. Each vector with `signature_check` verifies, or is refused with its `error_code`, through the real `@orangecheck/bip322` verifier, and the set covers all four address types plus a refused signature.
+6. Each vector with `anchor_check` gives its `anchor_message` and `anchor_digest` (SPEC §5.6), and, where it has an `expected` outcome, an audit (§8.6) through the real verifier gives that outcome, with an anchor verifier that accepts exactly the digests and heights in `anchors`.
 
 New implementations should add a similar test.
 
@@ -159,12 +161,41 @@ Each delegation is v01's (the same scope, window and nonce) with one key's addre
 
 | Key | Private key (hex) | Address type | Address | Vectors |
 |---|---|---|---|---|
-| #1 | `01` repeated 32 times | P2WPKH | `bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw` | v71, v72, v75, v76 |
+| #1 | `01` repeated 32 times | P2WPKH | `bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw` | v71, v72, v75, v76, v81–v91, v93 |
 | #2 | `02` repeated 32 times | P2TR, key path (BIP-86) | `bc1p5e6v9v2j5wp3y6c79gaqdqltq7jdv45fswnnm7exmmp2020mqepsmcx06p` | v73, v74 |
-| #3 | `03` repeated 32 times | P2PKH | `16yH2E12NYA5pg1d4BB7wtXXnBTZ8Lws7L` | v67, v68 |
+| #3 | `03` repeated 32 times | P2PKH | `16yH2E12NYA5pg1d4BB7wtXXnBTZ8Lws7L` | v67, v68, v92 |
 | #4 | `04` repeated 32 times | P2SH-P2WPKH | `38Sqvnn4PbsHHfarwki7bm2vSeYvuZDgpz` | v69, v70 |
 
 `node test-vectors/generate-signatures.mjs` writes v67–v76 again. It loads bip322-js 3, bitcoinjs-lib 6, ecpair 2 and @bitcoinerlab/secp256k1 from `oc-packages/wallet-adapter/node_modules` in a clone next to this repository, or from the directory in `OC_SIGNER_NODE_MODULES`, and writes nothing unless its canonical-message builders reproduce v01 and v03. v67–v72, v75 and v76 come out byte for byte the same; v73's and v74's P2TR signatures differ on each run and still verify.
+
+### Anchor vectors (v81–v93)
+
+Each is an action under v71's delegation (v92: under v67's), signed for real by the same disclosed burn key, with an `anchor_check` block:
+
+- `anchor_message`, `anchor_message_bytes_len` and `anchor_digest` of the action (SPEC §5.6): its canonical message, an LF, and a `sig: ` line with the signature in standard padded base64, no trailing LF.
+- `revocations` (v83–v93): revocations of the same delegation, each with its `envelope`, `canonical_message`, `id`, `anchor_message` and `anchor_digest`. Every one verifies.
+- `anchors`: the proofs a verifier has checked, as `{ digest: block height }`. A verifier's `verifyOtsAnchor(proof, height, hash, digest)` answers `anchors[digest] === height`. A key that is an envelope's id stands for a proof over the id, which anchors nothing (§5.5). An envelope's `ots` claims a height; only a matching key makes it an anchor.
+- `expected` (v83–v93): the audit's `outcome` (`ok`, `E_REVOKED` or `E_REVOCATION_UNPLACED`, §9.3), and the `action_anchor` and `revocation_anchor` heights that count, or `null`.
+- `outcome_under_1_11`: what the same audit gives under 1.11's rules, with the same anchor verifier. 1.11 checked a proof against the envelope's `id`, so a proof over `anchor_digest` counts as absent there and the dates decide.
+- `copies` (v82): other texts of the action's signature, each with the `canonical_sig` and `anchor_digest` it decodes to.
+
+| File | Exercises | Outcome |
+|---|---|---|
+| `v81-anchor-digest-action.json` | v72's action, its anchor message and digest | — |
+| `v82-anchor-digest-re-encoded.json` | Three other texts of v81's signature (RFC 4648 §5 unpadded, line-wrapped, `smp`-prefixed): one digest | — |
+| `v83-anchor-over-action-id.json` | Action text stamped by its id, revocation anchored by digest (SECURITY T9b) | `E_REVOKED` (1.11: ok) |
+| `v84-anchor-over-revocation-id.json` | Revocation text stamped by its id, action anchored by digest (T9c) | `E_REVOCATION_UNPLACED` (1.11: `E_REVOKED`) |
+| `v85-revocation-backdated-unanchored.json` | Action anchored, revocation not, dated before it (T9d) | `E_REVOCATION_UNPLACED` (1.11: `E_REVOKED`) |
+| `v86-revocation-unanchored-dated-first.json` | Neither anchored, revocation dated first | `E_REVOCATION_UNPLACED` (1.11: `E_REVOKED`) |
+| `v87-revocation-unanchored-dated-after.json` | Neither anchored, revocation dated after | ok |
+| `v88-anchors-same-block.json` | Both anchored in one block | `E_REVOKED` |
+| `v89-anchors-action-first.json` | Both anchored, the action a block earlier, the revocation dated earlier | ok |
+| `v90-revocation-anchored-action-not.json` | Revocation anchored, action not, revocation dated after | `E_REVOKED` |
+| `v91-revocation-anchor-claimed.json` | A revocation whose `ots` claims a block no proof backs (T9f) | ok |
+| `v92-anchor-over-malleated-revocation.json` | A BIP-137 revocation and a malleated form of it, anchored either side of the action (SECURITY §3.3) | `E_REVOKED` |
+| `v93-revocation-unanchored-after-anchored-action.json` | Action anchored, revocation not, dated after it: v85's other side (SECURITY T9) | ok |
+
+`node test-vectors/generate-anchors.mjs` writes v81–v93 again, from the same dependencies as `generate-signatures.mjs`, and writes nothing unless its canonical-message builders reproduce v03 and v04 and v81's action is v72's. It uses only ECDSA keys, so every run writes the same bytes.
 
 ### Bond vectors (v77–v80)
 

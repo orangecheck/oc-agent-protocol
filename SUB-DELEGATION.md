@@ -170,6 +170,9 @@ verifyAction_with_chain(A, C, revocations_by_id):
        effective time (per SPEC §9.3) precedes A.signed_at, or, in live
        verification (SPEC §8), is at or before now,
        return E_REVOKED.
+       In an audit (SPEC §8.6), SPEC §9.3's order decides instead:
+       E_REVOKED for an anchored r it places at or before A, and
+       E_REVOCATION_UNPLACED for an unanchored r dated at or before A.
 
   Live verification also checks every envelope in C at now (SPEC §8.1
   step 6), and the action's freshness and single use (SPEC §8.3 steps

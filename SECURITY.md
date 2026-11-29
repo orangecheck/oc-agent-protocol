@@ -13,9 +13,9 @@ A **full verification** (§SPEC 8) of an agent-action `A` against its cited dele
 3. **Delegation linkage.** `A` cites a specific delegation (`A.delegation_id === D.id`) and was signed by the delegated agent (`A.signer.address === D.agent.address`).
 4. **Scope containment.** `A.scope_exercised` is a sub-scope of at least one scope in `D.scopes`, per the deterministic sub-scope relation (§SPEC 7.4).
 5. **Temporal window.** `D.issued_at <= A.signed_at < D.expires_at`, and, in live verification, `D` is in force at the time of verification.
-6. **Revocation absence.** No revocation targeting `D.id` is in effect at the time of verification (live verification), and none is effective before `A.signed_at` (per §SPEC 9.3, using OTS anchor block comparison when available).
+6. **Revocation absence.** No revocation targeting `D.id` is in effect at the time of verification (live verification), and none is effective before `A.signed_at` (per §SPEC 9.3, using OTS anchor block comparison when available). In an audit, an unanchored revocation dated at or before the action leaves it `E_REVOCATION_UNPLACED`, never revoked.
 7. **Content integrity.** If the verifier has the content bytes, `H(bytes) === A.content.hash`.
-8. **Priority against revocation (when OTS-anchored).** `A` was anchored to a Bitcoin block at or before any competing revocation's anchor.
+8. **Priority against revocation (when OTS-anchored).** `A`'s signature was anchored to a Bitcoin block strictly before any competing revocation's anchor. Each anchor covers the signed envelope (`anchor_digest`, §SPEC 5.6), so it dates a signature, not a text anyone could have stamped before it was signed.
 9. **Bond (when present and re-verified).** `D.principal.address`, or a wallet linked to it now (SPEC §8.4 step 15), currently holds UTXOs satisfying the declared `bond.sats` × `bond.attestation_id`.
 
 These guarantees compose. An application layer built on OC Agent can claim each separately.
@@ -81,7 +81,17 @@ This is the same trust architecture as OrangeCheck itself: reputation priced in 
 
 **T8 — Revocation forgery.** Attacker publishes a revocation for D claiming to come from the principal. Mitigated by the revocation's BIP-322 signature against the principal (or agent, if authorized).
 
-**T9 — Priority manipulation.** An action's `signed_at` is set earlier than a revocation. A live verifier refuses every action while a revocation is in effect (§SPEC 8.1 step 7) and bounds `signed_at` to its clock, so the claimed time decides nothing. In an audit (§SPEC 8.6), OTS anchoring is what fixes the time: the anchor block is provable against Bitcoin headers.
+**T9 — Priority manipulation.** An action's `signed_at` is set earlier than a revocation. A live verifier refuses every action while a revocation is in effect (§SPEC 8.1 step 7) and bounds `signed_at` to its clock, so the claimed time decides nothing. In an audit (§SPEC 8.6), an anchored revocation is what decides: an action that is not anchored, or is anchored in the revocation's block or later, is revoked (§SPEC 9.3). Against a revocation that is not anchored, an audit compares the two claimed times, so an agent that dates an action before it is not caught, anchored action or not (vector v93). Anchor every revocation that may be weighed in an audit.
+
+**T9b — Pre-stamped action text.** Every field of an action is public or chosen by its maker, so anyone can build the canonical message of an action under `D` and stamp its `id` while `D` is in force, and whoever later holds the agent's key (the agent after a revocation, or a thief) signs it. Mitigated by §SPEC 5.5–5.6 (2.0.0): an anchor counts only over `anchor_digest`, which covers the signature, and a proof over an `id` anchors nothing (vector v83). An anchor now shows the agent's signature existed by its block.
+
+**T9c — Pre-stamped revocation text.** The same move against a revocation: its text stamped early and signed later, ordering it before every action anchored after the early block. Mitigated the same way (vector v84).
+
+**T9d — Backdated revocation.** A revocation's `signed_at` is the revoker's claim, so the principal (or the agent, §SPEC 9.5) can sign one today dated before any action. Mitigated by §SPEC 9.3 (2.0.0): in an audit an unanchored revocation never refuses an action; one dated at or before it gives `E_REVOCATION_UNPLACED`, which a site shows as "revocation time unknown" and neither drops nor counts as in force (vectors v85, v86).
+
+**T9e — Withheld revocation.** An anchor dates a signature, never its publication. A principal can sign a revocation, anchor it, and keep it back; once published, it orders before every action anchored after its block, though live verifiers acted on those actions in good faith while it was unseen. Accepted: the protocol cannot prove when an envelope was first published. A verifier that acted live keeps its own record that it found no revocation at the read floor (§SPEC 10.4) when it did.
+
+**T9f — Claimed anchor.** `ots` is outside the signature, so anyone can republish a real revocation or action with `ots.status: "confirmed"` and a height of their choosing. Mitigated by §SPEC 9.3: an anchor counts only when the verifier has checked its proof against the envelope's `anchor_digest` and the block header; a claim alone is absent (vector v91).
 
 **T9a — Repeated action.** The same action is presented twice within the freshness bound. A verifier that acts on actions acts on each `A.id` once (§SPEC 8.3 step 11b).
 
@@ -100,6 +110,20 @@ This is the same trust architecture as OrangeCheck itself: reputation priced in 
 - **Side-channel disclosure of action content.** The envelope's `content.hash` is public; if `content.ref` is public too, anyone who can fetch those bytes sees them. Wrap in OC Lock if confidentiality is needed.
 - **Social engineering of the principal.** A principal tricked into signing a scope that looks narrow but isn't (homograph attacks, misleading UI) is outside the protocol's threat model. Mitigation: wallet UIs should render scopes in a canonical form and flag unregistered products/verbs.
 - **Denial of service at the agent or verifier.** Not a cryptographic concern.
+
+### 3.3 Other forms of a signature
+
+An envelope's `id` is bound into the message its signature signs, so another form of a signature signs the same envelope and changes nothing in it. Another base64 text of a signature is not another form: `anchor_digest` hashes the decoded signature in canonical text (§SPEC 5.6), so every re-encoding has one digest (vector v82). What remains is these, read on the reference verifier, `@orangecheck/bip322`:
+
+- A BIP-322 simple signature from a P2WPKH or P2SH-P2WPKH address has no second form: it is held to strict DER, low S, `SIGHASH_ALL`, minimal CompactSizes and a witness that parses exactly.
+- A P2TR signature has none either. Schnorr signatures are non-malleable, and the 64-byte and 65-byte forms sign different sighashes, so neither is made from the other.
+- A legacy BIP-137 signature has up to eight forms that verify. The verifier reads only the recovery id from the header byte, so four header bytes carry one signature, and each also verifies with S replaced by n − S and the recovery parity flipped.
+
+Each such form is another copy with its own `anchor_digest`, so an action or a revocation has at most eight anchor lookups per signature. Each is made only after the signature it comes from, so it never anchors the envelope earlier, and the lowest anchor among the copies counts (§SPEC 5.5). Test vector v92 pins one.
+
+### 3.4 Records without an anchor of their own
+
+The order of §SPEC 9.3 needs an anchor on the envelope it places. A record outside this spec that cites a delegation and carries no anchor, such as an OC Pledge sworn by an agent, is placed against a revocation only by its own claimed date. Whoever holds the agent's key after a revocation can sign such a record dated before it, and a reader that orders by dates lists it as made while the delegation was in force. This stays open until such records carry an anchor over their signed bytes; until then a reader MUST report their order against a revocation as a claim.
 
 ## 4. Trust assumptions
 
@@ -126,11 +150,14 @@ A compliant implementation MUST:
 7. Query revocation feeds (Nostr kind-30085 by `#t` with the cited delegation id, §SPEC 9.4) before reporting `OK`, unless the caller explicitly opts out of revocation checking. A relay that rejected the query, did not reply, or whose read was cut off (a full page it could not page past, or a stop part way) is not evidence that no revocation exists (§SPEC 10.4). Unless at least the read floor of relays asked, never fewer than one, answered in full and none was cut off, report the result as unchecked for revocation, never as unrevoked.
 8. When bond policy is in effect, re-resolve `bond.attestation_id` against current chain state — never trust the declared `sats` field alone.
 9. Produce error codes per §SPEC 11.
+10. Count an OTS anchor only after checking its proof against the `anchor_digest` (§SPEC 5.6) of a copy whose signature verified, and against Bitcoin block headers; never against `id`, and never on the envelope's own `ots.status`. Take the lowest such anchor among an envelope's copies (§SPEC 5.5).
+11. In an audit, order an action against a revocation by §SPEC 9.3's table: never `E_REVOKED` from a revocation that is not anchored, and `E_REVOCATION_UNPLACED`, never a clean result, when one is dated at or before the action.
 
 A compliant implementation SHOULD:
 
-- Anchor agent-actions to OpenTimestamps when the delegation is high-stakes or long-lived.
-- Anchor revocations to OpenTimestamps when priority ordering against an action is anticipated.
+- Anchor agent-actions to OpenTimestamps, over their `anchor_digest`, when the delegation is high-stakes or long-lived.
+- Anchor revocations to OpenTimestamps, over their `anchor_digest`, when priority ordering against an action is anticipated.
+- Publish `sig.value` in standard padded base64 with no whitespace (RFC 4648 §4).
 - Publish delegations to at least three diverse Nostr relays.
 - Wrap sensitive delegations in OC Lock rather than publishing them in the clear.
 - Render scope strings to the user in canonical form before signing.

@@ -4,6 +4,17 @@ All notable changes to the OC Agent Protocol specification.
 
 ## [Unreleased]
 
+### Changed — 2026-11-29: an anchor covers the signed envelope
+
+No canonical-message, id or signature change; `v` stays 1. What changes is which anchors count, and what an audit does with a revocation that is not anchored. An anchor over an id, as 1.11 made them, no longer counts: stamp the envelope's `anchor_digest` again.
+
+- **§5.5, §5.6 (new), §9.2.** An action's or a revocation's OTS anchor covers `anchor_digest`, the SHA-256 of its canonical message followed by LF and a `sig: ` line carrying the signature in standard padded base64. A proof over the `id` anchors nothing: the id leaves out the signature, so its bytes can exist before anyone signs them. `canonical_sig` is defined in §5.6 itself: the verifier's BIP-322 base64 decode of `sig.value` (`smp` prefix dropped, whitespace ignored, either RFC 4648 alphabet, padding optional), re-encoded as RFC 4648 §4 padded base64, so every text of one signature has one digest. It equals OC Vote's `canonical_sig`. Copies with different signature bytes each have their own, and an envelope's anchor is the lowest verified anchor among its copies.
+- **§5.5, §8.6.** An anchor shows that the signature existed when its block was mined. It bounds the signing from above and never fixes `signed_at`. An audit reports the anchor's block height; a caller comparing it with `expires_at` allows for a header's time.
+- **§9.3, §8.1 step 7, §8.6, §11.** The order in an audit is a table. An anchored revocation revokes an action anchored in its block or later, and one not anchored. A revocation that is not anchored never revokes in an audit: dated at or before the action it gives the new `E_REVOCATION_UNPLACED`, which neither accepts nor refuses the action and which a site shows as "revocation time unknown"; dated after it, it has no effect. In 1.11 an anchored revocation revoked an action with no anchor whatever the dates, as it still does, and the two `signed_at` values decided whenever the revocation had no verified anchor. Live verification is unchanged.
+- **§8.2 step 8.** The base stamp check walks the proof from `anchor_digest`, not `id`.
+- **§12, §14, SUB-DELEGATION.md §2.2, FEDERATION.md §4, PROTOCOL.md, LIFECYCLE.md, SECURITY.md.** The same rules. A federation revocation has no anchor form yet and counts as not anchored. SECURITY adds T9b–T9f, lists the forms of a signature that verify (§3.3: a legacy BIP-137 signature has up to eight), and says that a record without an anchor of its own, such as an agent-sworn OC Pledge, is ordered against a revocation only by its claimed date (§3.4).
+- **Test vectors v81–v93** (`generate-anchors.mjs`). Each carries an `anchor_check` block: the anchor message and digest, and in v83–v93 an audit against revocations with the anchors a verifier has checked, the expected outcome, and the outcome under 1.11.
+
 ### Added
 
 - **§8.4 step 15, a linked wallet (optional).** A verifier MAY accept a bond attestation by a wallet address linked to `principal.address` under OC Attest `KEY-HOLDER.md` §8.1, a proposal: the link, asked about now, is to the principal and its verdict is accept. No money is kept at an orangecheck account's identity address, so this is how its delegations carry a bond. Additive: a verifier that does not read wallet links refuses such an attestation, as 1.11.1 does. §2, §4.4, §8.5, §11, §14, PROTOCOL.md and SECURITY.md say the same. Vectors v79–v80 carry a `bond_check`, and a `wallet_link_check` beside it.

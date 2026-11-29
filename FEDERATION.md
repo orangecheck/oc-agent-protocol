@@ -186,6 +186,8 @@ As in SPEC §9.5, the principal federation (M-of-N guardians signing) and the ag
 
 A federation revocation stands on M signatures that verify, each from a distinct guardian in the descriptor. Entries beside them that are malformed, from an address that is not a guardian, repeated, or that do not verify are passed over, and `sig.alg` and `sig.threshold` (copies outside the signed bytes) are not read: none of these may void a revocation the federation did sign (vector v39). As in SPEC §9.1, the id is computed from the signed fields, the signatures are checked against it, and the envelope's `id`, `kind` and a `null` reason decide nothing. A grant (§3.3) stays strict.
 
+A federation revocation carries M signatures, and SPEC §5.6's `anchor_digest` covers one. No anchor form for it is defined yet, so it counts as not anchored in SPEC §9.3 (2.0.0): in an audit it never revokes an action, and dated at or before one it gives `E_REVOCATION_UNPLACED`. Live verification is unchanged. An anchor form that covers every signature a federation revocation relies on is future work.
+
 A federation revocation revokes only a delegation whose principal is the same federation: the verifier MUST check that `delegation_id` equals the delegation's `id` and that `signer.descriptor_id` equals the delegation's `principal.descriptor_id`, else `E_REVOKER_UNAUTHORIZED`. As in SPEC §9.5, the principal federation is always an authorised revoker.
 
 ---

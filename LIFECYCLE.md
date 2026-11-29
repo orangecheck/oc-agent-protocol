@@ -32,14 +32,14 @@ OC Agent owns four kinds: `30083` (delegation, **co-claimed with OC Stamp** unde
 - **Replacement.** Actions are content-addressed; replacement is structurally impossible.
 - **Revocation.** This spec does **not** define an action-revocation envelope. An action is a record that *the agent exercised authority at a past instant*. Like an OC Stamp, allowing it to be retroactively un-recorded would defeat the verb's only function.
   - To deny *future* actions with the same delegation, the principal publishes a delegation revocation (§1.3). That does not retract actions whose effective time predates the revocation's effective time (`SPEC.md` §9.3 priority ordering).
-- **OTS anchoring.** Actions whose authority might later be disputed SHOULD be OTS-anchored. The anchor time is the effective time used for revocation priority comparison (`SPEC.md` §9.3). Without OTS, the action cannot prove its priority and a verifier MUST treat any signed revocation issued before the action's declared `signed_at` as potentially effective. This answers "but what if the agent backdates an action?" for an audit. A live verifier refuses every action while a revocation is in effect and holds `signed_at` to its own clock (`SPEC.md` §8.1 step 7, §8.3 step 11a).
+- **OTS anchoring.** Actions whose authority might later be disputed SHOULD be OTS-anchored, over the signed action (`SPEC.md` §5.5). The anchor time is the effective time used for revocation priority comparison (`SPEC.md` §9.3). Without OTS, the action cannot prove its priority against an anchored revocation, which then revokes it. This answers "but what if the agent backdates an action?" for an audit. A live verifier refuses every action while a revocation is in effect and holds `signed_at` to its own clock (`SPEC.md` §8.1 step 7, §8.3 step 11a).
 - **Out-of-protocol controls.** Hide and NIP-09 deletion are particularly meaningless here — the action's signature remains valid wherever it has been copied.
 
 ### 1.3 Revocation (kind 30085, `d = oc-agent-rev:<revocation_id>`)
 
 - **Replacement.** Revocations are content-addressed; replacement is structurally impossible.
 - **Revocation.** A revocation is itself **non-revocable.** Once a principal has signed and published the intent to terminate a delegation, that intent is permanent. There is no "un-revoke" envelope. To re-grant authority, the principal MUST publish a *new delegation* (which will have a new `delegation_id`).
-- **OTS anchoring.** Revocations SHOULD be OTS-anchored (`SPEC.md` §9.3) so their effective time is provable against a specific Bitcoin block. Without an anchor, verifiers MAY treat the revocation's `signed_at` skeptically and the priority-ordering analysis weakens.
+- **OTS anchoring.** Revocations SHOULD be OTS-anchored (`SPEC.md` §9.3), over the signed revocation (`SPEC.md` §5.6), so their effective time is provable against a specific Bitcoin block. Without an anchor, a revocation still takes effect for live verification, but in an audit it never revokes an action: dated at or before one, it leaves it `E_REVOCATION_UNPLACED`.
 - **Authorized revokers.** Per `SPEC.md` §9.5, the delegation's principal and its agent may always sign a valid revocation; `revocation.holders` is informational. A revocation signed by anyone else → `E_REVOKER_UNAUTHORIZED`.
 - **Effect on past actions.** A revocation never retracts an action whose effective time predates the revocation's effective time. It only denies future ones. This is the priority-ordering rule from `SPEC.md` §9.3 and is what makes the verb auditable.
 
@@ -50,7 +50,7 @@ OC Agent owns four kinds: `30083` (delegation, **co-claimed with OC Stamp** unde
 - **Expiry.** Sub-delegations carry their own `expires_at`, which MUST be ≤ the parent's `expires_at`. Reaching either expiry ends the chain at that link.
 - **Withdrawal of bond.** Sub-delegations cannot carry bonds. The root delegation's bond backstops the chain. If the root principal withdraws the bond, every action signed under any descendant of the root reflects that decay.
 - **Re-issuance.** A sub-principal MAY issue a fresh subdelegation with a new id (e.g., to update scopes or extend within the parent's window). The old subdelegation continues to exist as its own envelope; revoking the old does not affect the new.
-- **Cascade by parent revocation.** If a verifier sees a revocation against any envelope at depth `i` in a chain of length `n ≥ i`, EVERY action signed under any descendant `[i+1, n]` whose effective time post-dates the revocation fails `E_REVOKED`, and, in live verification, every action presented while the revocation is in effect. This is enforced uniformly by the per-link revocation step in `SUB-DELEGATION.md` §2.2 step 5.
+- **Cascade by parent revocation.** If a verifier sees a revocation against any envelope at depth `i` in a chain of length `n ≥ i`, EVERY action signed under any descendant `[i+1, n]` that an audit places at or after the revocation (by anchors, `SPEC.md` §9.3) fails `E_REVOKED`, and, in live verification, every action presented while the revocation is in effect. This is enforced uniformly by the per-link revocation step in `SUB-DELEGATION.md` §2.2 step 5.
 - **Out-of-protocol controls.** Same as §1.1 — dashboard hides and NIP-09 deletions are non-normative.
 
 ## 2. Out-of-protocol controls (cross-cutting)
@@ -68,6 +68,6 @@ A conforming agent or verifier processes actions strictly per the delegation, re
 | Implementation MUST | Implementation MUST NOT |
 |---|---|
 | Honor a kind-30085 revocation signed by the delegation's principal or agent, whatever `revocation.holders` says, applying the priority-ordering rule from `SPEC.md` §9.3. | Define or honor any action-revocation envelope kind, tag, or field. |
-| Treat OTS anchor time (when present) as the revocation's effective time, falling back to `signed_at` only when no anchor exists. | Treat dashboard-local hide flags or NIP-09 deletion-request events as a substitute for a kind-30085 revocation envelope. |
+| Treat a verified OTS anchor over the signed revocation as its effective time, falling back to `signed_at` only when no anchor exists; show an action whose revocation cannot be placed as "revocation time unknown". | Treat dashboard-local hide flags or NIP-09 deletion-request events as a substitute for a kind-30085 revocation envelope. |
 | Re-resolve `bond.sats` / `bond.days` against live chain state at action-evaluation time and apply `E_BOND_UNVERIFIED` if it decayed. | Pretend that revoking a delegation retracts actions whose effective time predates the revocation. |
 | Refuse to sign or accept actions whose `signed_at > delegation.expires_at`. | Allow re-publishing a revocation under the same `d` to "un-revoke." There is no un-revoke. |

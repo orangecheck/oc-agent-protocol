@@ -1,0 +1,141 @@
+{
+    "description": "SECURITY.md §3.3: a P2PKH revocation of v67's delegation in the legacy BIP-137 form, and a malleated form of its signature with another header byte for the same recovery id, S replaced by n - S and the recovery parity flipped. Both verify and their bytes differ, so each copy has its own anchor_digest. The copy as signed is anchored at block 900100, the malleated one at 900200; the action at 900150. Copies of one revocation are one revocation at the lowest anchor among them (SPEC §9.3): E_REVOKED. A verifier holding only the malleated copy would place the revocation after the action",
+    "kind": "action",
+    "inputs": {
+        "address": "16yH2E12NYA5pg1d4BB7wtXXnBTZ8Lws7L",
+        "content_hash": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "content_length": 1024,
+        "content_mime": "application/vnd.oc-lock+json",
+        "signed_at": "2026-04-24T11:00:00Z",
+        "delegation_id": "fd5d15026df1f879d064ac56290c44f928a30cb1d17ef019eb6c67d40f80c4f3",
+        "scope_exercised": "lock:seal(recipient=bc1qalice000000000000000000000000000000000)",
+        "content_ref": null,
+        "ots": {
+            "status": "confirmed",
+            "proof": "AA==",
+            "calendars": [],
+            "block_height": 900150,
+            "block_hash": "751bd2397a8366a3e670ce5b89579f70c5f5fba95bfc84cddd7a44b9820704de",
+            "upgraded_at": "2026-04-25T00:00:00Z"
+        }
+    },
+    "expected": {
+        "canonical_message": "oc-agent:action:v1\naddress: 16yH2E12NYA5pg1d4BB7wtXXnBTZ8Lws7L\ncontent_hash: sha256:3333333333333333333333333333333333333333333333333333333333333333\ncontent_length: 1024\ncontent_mime: application/vnd.oc-lock+json\nsigned_at: 2026-04-24T11:00:00Z\ndelegation_id: fd5d15026df1f879d064ac56290c44f928a30cb1d17ef019eb6c67d40f80c4f3\nscope_exercised: lock:seal(recipient=bc1qalice000000000000000000000000000000000)",
+        "canonical_message_bytes_len": 405,
+        "id": "c50f7a13027b87c99cf4057bb83d0c2f3431b1c20a80233ed8bd7ad5e11310e0",
+        "envelope": {
+            "v": 1,
+            "kind": "agent-action",
+            "id": "c50f7a13027b87c99cf4057bb83d0c2f3431b1c20a80233ed8bd7ad5e11310e0",
+            "content": {
+                "hash": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+                "length": 1024,
+                "mime": "application/vnd.oc-lock+json",
+                "ref": null
+            },
+            "signer": {
+                "address": "16yH2E12NYA5pg1d4BB7wtXXnBTZ8Lws7L",
+                "alg": "bip322"
+            },
+            "signed_at": "2026-04-24T11:00:00Z",
+            "delegation_id": "fd5d15026df1f879d064ac56290c44f928a30cb1d17ef019eb6c67d40f80c4f3",
+            "scope_exercised": "lock:seal(recipient=bc1qalice000000000000000000000000000000000)",
+            "ots": {
+                "status": "confirmed",
+                "proof": "AA==",
+                "calendars": [],
+                "block_height": 900150,
+                "block_hash": "751bd2397a8366a3e670ce5b89579f70c5f5fba95bfc84cddd7a44b9820704de",
+                "upgraded_at": "2026-04-25T00:00:00Z"
+            },
+            "sig": {
+                "alg": "bip322",
+                "pubkey": "16yH2E12NYA5pg1d4BB7wtXXnBTZ8Lws7L",
+                "value": "H3dMsVwIlzASVZncu6Dne+cWdndzxUr6pEGgT9fUsUbRc9sa38REtBHY8UiRZ2GrNKtu4jpz5VOSm3y1ifhK6zQ="
+            }
+        }
+    },
+    "anchor_check": {
+        "anchor_message": "oc-agent:action:v1\naddress: 16yH2E12NYA5pg1d4BB7wtXXnBTZ8Lws7L\ncontent_hash: sha256:3333333333333333333333333333333333333333333333333333333333333333\ncontent_length: 1024\ncontent_mime: application/vnd.oc-lock+json\nsigned_at: 2026-04-24T11:00:00Z\ndelegation_id: fd5d15026df1f879d064ac56290c44f928a30cb1d17ef019eb6c67d40f80c4f3\nscope_exercised: lock:seal(recipient=bc1qalice000000000000000000000000000000000)\nsig: H3dMsVwIlzASVZncu6Dne+cWdndzxUr6pEGgT9fUsUbRc9sa38REtBHY8UiRZ2GrNKtu4jpz5VOSm3y1ifhK6zQ=",
+        "anchor_message_bytes_len": 499,
+        "anchor_digest": "23cbd783208c7f6604f8c0464902f54686e7d9e9cb0ebd12bc849ef68273384d",
+        "revocations": [
+            {
+                "envelope": {
+                    "v": 1,
+                    "kind": "agent-revocation",
+                    "id": "57f0b4648bde90f0f59326349f00cfa0d8b4dd03e4d4543115a5a17b07699af3",
+                    "delegation_id": "fd5d15026df1f879d064ac56290c44f928a30cb1d17ef019eb6c67d40f80c4f3",
+                    "signer": {
+                        "address": "16yH2E12NYA5pg1d4BB7wtXXnBTZ8Lws7L",
+                        "alg": "bip322"
+                    },
+                    "reason": "",
+                    "signed_at": "2026-04-24T12:00:00Z",
+                    "ots": {
+                        "status": "confirmed",
+                        "proof": "AA==",
+                        "calendars": [],
+                        "block_height": 900100,
+                        "block_hash": "f94b53cf74a8542b07e0449bbcf6720708911b52c88671624e6423ffa0384d62",
+                        "upgraded_at": "2026-04-25T00:00:00Z"
+                    },
+                    "sig": {
+                        "alg": "bip322",
+                        "pubkey": "16yH2E12NYA5pg1d4BB7wtXXnBTZ8Lws7L",
+                        "value": "IExBpT/Q0CBFyDqDWrEzt0Wc6XOH11owF7Z7sghRU2QYddthpymSoLWtsf44d+bFU5Dzv8gtejngW5Dy8Q5vNhg="
+                    }
+                },
+                "canonical_message": "oc-agent:revocation:v1\naddress: 16yH2E12NYA5pg1d4BB7wtXXnBTZ8Lws7L\ndelegation_id: fd5d15026df1f879d064ac56290c44f928a30cb1d17ef019eb6c67d40f80c4f3\nreason: \nsigned_at: 2026-04-24T12:00:00Z",
+                "id": "57f0b4648bde90f0f59326349f00cfa0d8b4dd03e4d4543115a5a17b07699af3",
+                "anchor_message": "oc-agent:revocation:v1\naddress: 16yH2E12NYA5pg1d4BB7wtXXnBTZ8Lws7L\ndelegation_id: fd5d15026df1f879d064ac56290c44f928a30cb1d17ef019eb6c67d40f80c4f3\nreason: \nsigned_at: 2026-04-24T12:00:00Z\nsig: IExBpT/Q0CBFyDqDWrEzt0Wc6XOH11owF7Z7sghRU2QYddthpymSoLWtsf44d+bFU5Dzv8gtejngW5Dy8Q5vNhg=",
+                "anchor_digest": "9111d2fad6d3dbc72137941779a377d2ae3730539ec79ad282fa034085527d08"
+            },
+            {
+                "envelope": {
+                    "v": 1,
+                    "kind": "agent-revocation",
+                    "id": "57f0b4648bde90f0f59326349f00cfa0d8b4dd03e4d4543115a5a17b07699af3",
+                    "delegation_id": "fd5d15026df1f879d064ac56290c44f928a30cb1d17ef019eb6c67d40f80c4f3",
+                    "signer": {
+                        "address": "16yH2E12NYA5pg1d4BB7wtXXnBTZ8Lws7L",
+                        "alg": "bip322"
+                    },
+                    "reason": "",
+                    "signed_at": "2026-04-24T12:00:00Z",
+                    "ots": {
+                        "status": "confirmed",
+                        "proof": "AA==",
+                        "calendars": [],
+                        "block_height": 900200,
+                        "block_hash": "be850e2b4b3f8dbbe02096f2dbb538b18fe63444b53cef8b142d756712098829",
+                        "upgraded_at": "2026-04-25T00:00:00Z"
+                    },
+                    "sig": {
+                        "alg": "bip322",
+                        "pubkey": "16yH2E12NYA5pg1d4BB7wtXXnBTZ8Lws7L",
+                        "value": "G0xBpT/Q0CBFyDqDWrEzt0Wc6XOH11owF7Z7sghRU2QYiiSeWNZtX0pSTgHHiBk6qym7HR6BzmZbZEFrm8HHCyk="
+                    }
+                },
+                "canonical_message": "oc-agent:revocation:v1\naddress: 16yH2E12NYA5pg1d4BB7wtXXnBTZ8Lws7L\ndelegation_id: fd5d15026df1f879d064ac56290c44f928a30cb1d17ef019eb6c67d40f80c4f3\nreason: \nsigned_at: 2026-04-24T12:00:00Z",
+                "id": "57f0b4648bde90f0f59326349f00cfa0d8b4dd03e4d4543115a5a17b07699af3",
+                "anchor_message": "oc-agent:revocation:v1\naddress: 16yH2E12NYA5pg1d4BB7wtXXnBTZ8Lws7L\ndelegation_id: fd5d15026df1f879d064ac56290c44f928a30cb1d17ef019eb6c67d40f80c4f3\nreason: \nsigned_at: 2026-04-24T12:00:00Z\nsig: G0xBpT/Q0CBFyDqDWrEzt0Wc6XOH11owF7Z7sghRU2QYiiSeWNZtX0pSTgHHiBk6qym7HR6BzmZbZEFrm8HHCyk=",
+                "anchor_digest": "0e20e74183001140305300167783a7174c8bc6a25c93210bf5b2fb14840bdc90"
+            }
+        ],
+        "anchors": {
+            "23cbd783208c7f6604f8c0464902f54686e7d9e9cb0ebd12bc849ef68273384d": 900150,
+            "9111d2fad6d3dbc72137941779a377d2ae3730539ec79ad282fa034085527d08": 900100,
+            "0e20e74183001140305300167783a7174c8bc6a25c93210bf5b2fb14840bdc90": 900200
+        },
+        "expected": {
+            "outcome": "E_REVOKED",
+            "action_anchor": 900150,
+            "revocation_anchor": 900100
+        },
+        "outcome_under_1_11": "ok"
+    },
+    "cross_refs": {
+        "delegation_vector": "v67-sig-p2pkh-delegation.json"
+    }
+}

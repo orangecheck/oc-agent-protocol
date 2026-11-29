@@ -151,7 +151,7 @@ t2 │ Principal│──── revoke ────>─────┼─── 
                                      │              └──────────────┘
 ```
 
-The verifier compares the action's OTS anchor block to the revocation's. If the action predates the revocation, it stands. If the action isn't OTS-anchored but a revocation exists that predates the action's declared `signed_at`, the verifier MUST treat the action as suspect — the agent's "I signed this before you revoked" claim is not provable against Bitcoin.
+The verifier compares the action's OTS anchor block to the revocation's. Each anchor covers the signed envelope, not its id (§SPEC 5.5), so it shows the signature existed by its block. If the action's block is earlier, it stands; at the same block or later, it is revoked. If the action isn't OTS-anchored but the revocation is, the action is revoked: the agent's "I signed this before you revoked" claim is not provable against Bitcoin. If the revocation isn't anchored, its `signed_at` is the revoker's claim, and it never revokes an action in an audit: dated at or before the action, it leaves the action `E_REVOCATION_UNPLACED`, "revocation time unknown" (§SPEC 9.3).
 
 A live verifier, deciding whether to act now, does not need this comparison: once a revocation is in effect it refuses every action under the delegation, and it holds `signed_at` to its own clock (§SPEC 8.1 step 7, §SPEC 8.3 step 11a). The comparison is for audits of past actions (§SPEC 8.6).
 
@@ -167,7 +167,7 @@ Likewise, the payload of an agent-action (what the agent actually said in its No
 
 ### With OC Stamp
 
-Every agent-action **is** an OC Stamp with two extra lines in the canonical message and one extra tag (`kind=agent-action`). A verifier with only an OC Stamp implementation reads the core attestation — authorship, content hash, priority — correctly. Authority verification requires OC Agent; core provenance verification does not.
+Every agent-action **is** an OC Stamp with two extra lines in the canonical message and one extra tag (`kind=agent-action`). A verifier with only an OC Stamp implementation reads the core attestation — authorship and content hash — correctly. Authority verification requires OC Agent, and so does the anchor: it covers the signed action, not its id (§SPEC 5.5). Core provenance verification does not.
 
 This lets OC Agent ride on OC Stamp's infrastructure: the same OTS calendars, the same Nostr relays, the same canonical JSON tools.
 
