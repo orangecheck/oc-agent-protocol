@@ -1,0 +1,140 @@
+{
+    "description": "v19's 3-of-5 delegation with key holders checked: the second guardian's key-holder records were read short of the floor, so two are accepted and three with the unread one: unchecked for key holder, never refused (FEDERATION.md §3.3 step 9)",
+    "kind": "delegation",
+    "inputs": {
+        "principal": "federation:dd25e261b34c585bb84ac40366199bddeefb8cd6b7c2f72679f1899b8fb4576c",
+        "agent": "bc1qagent0000000000000000000000000000000000",
+        "scopes": [
+            "mcp:invoke(server=https://mcp.example.com,tool=invoice.create)"
+        ],
+        "bond": null,
+        "issued_at": "2026-04-22T12:00:00Z",
+        "expires_at": "2026-04-29T12:00:00Z",
+        "nonce": "fedfedfedfed00000000000000000000"
+    },
+    "expected": {
+        "canonical_message": "oc-agent:delegation:v1\nprincipal: federation:dd25e261b34c585bb84ac40366199bddeefb8cd6b7c2f72679f1899b8fb4576c\nagent: bc1qagent0000000000000000000000000000000000\nscopes: mcp:invoke(server=https://mcp.example.com,tool=invoice.create)\nbond_sats: 0\nbond_attestation: none\nissued_at: 2026-04-22T12:00:00Z\nexpires_at: 2026-04-29T12:00:00Z\nnonce: fedfedfedfed00000000000000000000",
+        "canonical_message_bytes_len": 372,
+        "id": "a54bccecaa15e8a4fc37e5595f7511fb8846cad70baa0d86fc505cc09eb62b95",
+        "envelope": {
+            "v": 1,
+            "kind": "agent-delegation",
+            "id": "a54bccecaa15e8a4fc37e5595f7511fb8846cad70baa0d86fc505cc09eb62b95",
+            "principal": {
+                "alg": "federation",
+                "descriptor_id": "dd25e261b34c585bb84ac40366199bddeefb8cd6b7c2f72679f1899b8fb4576c",
+                "descriptor": {
+                    "v": 1,
+                    "kind": "agent-federation",
+                    "threshold": "3-of-5",
+                    "guardians": [
+                        {
+                            "address": "bc1qguardian1000000000000000000000000000000",
+                            "alg": "bip322",
+                            "name": "alice"
+                        },
+                        {
+                            "address": "bc1qguardian2000000000000000000000000000000",
+                            "alg": "bip322",
+                            "name": "bob"
+                        },
+                        {
+                            "address": "bc1qguardian3000000000000000000000000000000",
+                            "alg": "bip322",
+                            "name": "carol"
+                        },
+                        {
+                            "address": "bc1qguardian4000000000000000000000000000000",
+                            "alg": "bip322",
+                            "name": "dave"
+                        },
+                        {
+                            "address": "bc1qguardian5000000000000000000000000000000",
+                            "alg": "bip322",
+                            "name": "erin"
+                        }
+                    ]
+                }
+            },
+            "agent": {
+                "address": "bc1qagent0000000000000000000000000000000000",
+                "alg": "bip322"
+            },
+            "scopes": [
+                "mcp:invoke(server=https://mcp.example.com,tool=invoice.create)"
+            ],
+            "bond": null,
+            "issued_at": "2026-04-22T12:00:00Z",
+            "expires_at": "2026-04-29T12:00:00Z",
+            "nonce": "fedfedfedfed00000000000000000000",
+            "revocation": {
+                "holders": [
+                    "principal"
+                ],
+                "ref": null
+            },
+            "sig": {
+                "alg": "federation-bip322",
+                "threshold": "3-of-5",
+                "signatures": [
+                    {
+                        "guardian_address": "bc1qguardian1000000000000000000000000000000",
+                        "value": "AAAA"
+                    },
+                    {
+                        "guardian_address": "bc1qguardian3000000000000000000000000000000",
+                        "value": "AAAA"
+                    },
+                    {
+                        "guardian_address": "bc1qguardian4000000000000000000000000000000",
+                        "value": "AAAA"
+                    }
+                ]
+            }
+        },
+        "verdict": "valid"
+    },
+    "cross_refs": {
+        "descriptor_vector": "v18-federation-descriptor-3of5.json"
+    },
+    "key_holder_check": {
+        "threshold": 3,
+        "guardians": [
+            {
+                "subject": "guardian",
+                "address": "bc1qguardian1000000000000000000000000000000",
+                "keys_vector": "ks06",
+                "evidence": {},
+                "verdict": {
+                    "accept": true,
+                    "reason": "unbound"
+                }
+            },
+            {
+                "subject": "guardian",
+                "address": "bc1qguardian3000000000000000000000000000000",
+                "keys_vector": "ks07",
+                "keys_case": 0,
+                "evidence": {},
+                "verdict": {
+                    "accept": false,
+                    "reason": "unread"
+                }
+            },
+            {
+                "subject": "guardian",
+                "address": "bc1qguardian4000000000000000000000000000000",
+                "keys_vector": "ks06",
+                "evidence": {},
+                "verdict": {
+                    "accept": true,
+                    "reason": "unbound"
+                }
+            }
+        ],
+        "expected": {
+            "outcome": "UNCHECKED"
+        },
+        "note": "keys-v1 ks07 case 0 is a read that did not reach the floor. Judging needs each guardian's key-holder records, so the vector supplies the verdict OC Attest KEY-HOLDER.md §8 gives for each signature, as wallet_link_check supplies a link's verdict. keys_vector (with keys_case) names the vector in oc-packages keys/test-vectors/keys-v1.json whose records give it. Addresses are labels: the verdict, not the label, decides."
+    }
+}

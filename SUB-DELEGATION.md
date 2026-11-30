@@ -140,7 +140,11 @@ verifyAction_with_chain(A, C, revocations_by_id):
      3b. Verify S_i scopes parse + validate per SPEC §7. Else
          E_BAD_SCOPE_GRAMMAR.
      3c. Verify S_i.sig under BIP-322 by S_i.principal.address over
-         hex(S_i.id). Else E_BAD_SIG.
+         hex(S_i.id). Else E_BAD_SIG. A verifier that applies SPEC
+         §8.1 step 5a judges it for S_i.principal.address with no
+         evidence, as 5a says: a refusal → E_KEY_HOLDER_REFUSED, and
+         an unread key holder leaves the chain unchecked for key
+         holder.
      3d. Temporal: S_i.issued_at <= now < S_i.expires_at. Else
          E_NOT_YET_VALID / E_EXPIRED.
      3e. Linkage: S_i.parent_id == parent.id where parent = C[i-1].
@@ -163,6 +167,7 @@ verifyAction_with_chain(A, C, revocations_by_id):
      4d. A.scope_exercised is a sub-scope of some scope in leaf.scopes
          (per SPEC §7.4). Else E_SCOPE_DENIED.
      4e. Run SPEC §8.2 base-stamp checks on A. Else E_BAD_ACTION_STAMP.
+         A verifier that applies SPEC §8.2 step 8a runs it here too.
 
   5. Revocation check (per-link):
      For each envelope E in C (root + every subdelegation):

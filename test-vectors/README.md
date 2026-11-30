@@ -26,7 +26,7 @@ Each `.json` file in this directory is an independent vector. The schema varies 
 }
 ```
 
-`signature_check` is present only in v67–v76, whose envelopes carry real signatures. `anchor_check` is present only in v81–v93 (see "Anchor vectors" below).
+`signature_check` is present only in v67–v76, whose envelopes carry real signatures, and in v94–v96, which copy v71. `anchor_check` is present only in v81–v93 (see "Anchor vectors" below), and in v97–v99, which copy v81. `key_holder_check` is present only in v94–v102 (see "Key-holder vectors" below).
 
 See `SPEC.md` §4.1, §5.1, §9.1 for the canonical-message shape of each envelope kind.
 
@@ -39,6 +39,7 @@ Given the `inputs`, a compliant implementation MUST:
 3. Serialize the envelope with RFC 8785 JSON canonicalization, matching `expected.envelope` when re-parsed.
 4. Return `id` as lowercase hex.
 5. For a vector with `signature_check`, verify `expected.envelope` with the real BIP-322 verifier: a delegation alone (SPEC §8.1 step 5), an action with the delegation its `cross_refs.delegation_vector` names (§8.2 step 8). `ACCEPT` means it verifies, `REJECT` means verification fails with `error_code`.
+6. For a vector with `key_holder_check`, when it checks key holders (SPEC §8.1 step 5a, §8.2 step 8a), give each signature in `checks` its `verdict`, taking an action's evidence from the anchors in `anchors`, and return `expected`: `ACCEPT`, `REJECT` with `error_code`, or `UNCHECKED` (unchecked for key holder).
 
 If any of these diverge, the implementation is non-conformant.
 
@@ -69,6 +70,7 @@ The `@orangecheck/agent-core` suite in `oc-packages/agent-core/` loads this dire
 4. Sub-scope relation computations (where vectors provide exercised/granted pairs) return the declared accept/reject.
 5. Each vector with `signature_check` verifies, or is refused with its `error_code`, through the real `@orangecheck/bip322` verifier, and the set covers all four address types plus a refused signature.
 6. Each vector with `anchor_check` gives its `anchor_message` and `anchor_digest` (SPEC §5.6), and, where it has an `expected` outcome, an audit (§8.6) through the real verifier gives that outcome, with an anchor verifier that accepts exactly the digests and heights in `anchors`.
+7. Each vector with `key_holder_check` gives its `expected` with a judge that answers each signature's `verdict`, and an anchor verifier that accepts exactly the digests and heights in the block's own `anchors`.
 
 New implementations should add a similar test.
 
@@ -161,7 +163,7 @@ Each delegation is v01's (the same scope, window and nonce) with one key's addre
 
 | Key | Private key (hex) | Address type | Address | Vectors |
 |---|---|---|---|---|
-| #1 | `01` repeated 32 times | P2WPKH | `bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw` | v71, v72, v75, v76, v81–v91, v93 |
+| #1 | `01` repeated 32 times | P2WPKH | `bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw` | v71, v72, v75, v76, v81–v91, v93, v94–v99 |
 | #2 | `02` repeated 32 times | P2TR, key path (BIP-86) | `bc1p5e6v9v2j5wp3y6c79gaqdqltq7jdv45fswnnm7exmmp2020mqepsmcx06p` | v73, v74 |
 | #3 | `03` repeated 32 times | P2PKH | `16yH2E12NYA5pg1d4BB7wtXXnBTZ8Lws7L` | v67, v68, v92 |
 | #4 | `04` repeated 32 times | P2SH-P2WPKH | `38Sqvnn4PbsHHfarwki7bm2vSeYvuZDgpz` | v69, v70 |
@@ -196,6 +198,50 @@ Each is an action under v71's delegation (v92: under v67's), signed for real by 
 | `v93-revocation-unanchored-after-anchored-action.json` | Action anchored, revocation not, dated after it: v85's other side (SECURITY T9) | ok |
 
 `node test-vectors/generate-anchors.mjs` writes v81–v93 again, from the same dependencies as `generate-signatures.mjs`, and writes nothing unless its canonical-message builders reproduce v03 and v04 and v81's action is v72's. It uses only ECDSA keys, so every run writes the same bytes.
+
+### Key-holder vectors (v94–v102)
+
+Each copies v71's delegation (v94–v96) or v81's action under it (v97–v99),
+signed for real by key #1, with a `key_holder_check` block for a verifier
+that checks key holders (SPEC §8.1 step 5a, §8.2 step 8a):
+
+- `checks`: the signatures judged, in order: the delegation's principal
+  (step 5a), then the action's agent (step 8a). Each names its `subject`, the
+  signer, the evidence, the verdict OC Attest `KEY-HOLDER.md` §8 gives for it,
+  and what that step returns. A delegation is judged with no evidence. An
+  action's evidence is the height of its verified anchor, or none.
+- `anchors` (v97–v99): the proofs a verifier has checked, as
+  `{ digest: block height }`, over the action's `anchor_digest` (in its
+  `anchor_check`). It is the block's own, apart from the copied
+  `anchor_check.anchors`. v97's and v99's envelopes carry a confirmed `ots`
+  at that height, outside the id and the signature, so a verifier walks it.
+- `expected`: the result, the first check that does not accept.
+
+Judging needs the signer's key-holder records, so the vector supplies the
+verdicts, as a wallet-link vector does. `keys_vector` (with `keys_case` where
+that vector holds several inputs) names the vector in oc-packages
+`keys/test-vectors/keys-v1.json` whose records give each verdict, so a
+checker can recompute it. A refusal is `E_KEY_HOLDER_REFUSED`, and an unread
+key holder is `UNCHECKED`, never a refusal.
+
+| File | Kind | Exercises | Outcome |
+|---|---|---|---|
+| `v94-key-holder-delegation-held.json` | delegation | A principal whose key orangecheck holds | `E_KEY_HOLDER_REFUSED` |
+| `v95-key-holder-delegation-taken-over.json` | delegation | A principal whose takeover exists: no evidence, accepted | `ACCEPT` |
+| `v96-key-holder-delegation-unread.json` | delegation | A principal whose records were read short of the floor | `UNCHECKED` |
+| `v97-key-holder-action-at-takeover-since.json` | action | Anchored at the takeover's since block: the delegation passes, the action is refused | `E_KEY_HOLDER_REFUSED` |
+| `v98-key-holder-action-pending.json` | action | Not anchored, after the takeover | `ACCEPT` |
+| `v99-key-holder-action-before-binding.json` | action | Anchored below the custodial binding's own anchor: plain Bitcoin | `ACCEPT` |
+| `v100-key-holder-federation-refused.json` | delegation | v19's 3-of-5, three signatures verified, one guardian's key orangecheck holds: two count toward M | `E_KEY_HOLDER_REFUSED` |
+| `v101-key-holder-federation-earlier-code.json` | delegation | v20's two signatures, below the threshold, one guardian's key orangecheck holds: step 5 fails first | `E_FEDERATION_BELOW_THRESHOLD` |
+| `v102-key-holder-federation-unread.json` | delegation | v19's 3-of-5, one guardian's records read short of the floor: M only with the unread one | `UNCHECKED` |
+
+v100–v102 copy v19 and v20, placeholder signatures included, and judge each
+guardian's signature for FEDERATION.md §3.3 step 9. Their block gives
+`threshold`, `guardians` (one per signature, in the envelope's order, each
+with the same fields as a `checks` entry) and `expected`: M accepted passes,
+M only with the unread ones is `UNCHECKED`, fewer is `E_KEY_HOLDER_REFUSED`,
+and a delegation that fails an earlier step keeps that step's code.
 
 ### Bond vectors (v77–v80)
 

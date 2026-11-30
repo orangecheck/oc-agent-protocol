@@ -1,0 +1,126 @@
+{
+    "description": "v20's delegation with two guardian signatures, below 3-of-5, with key holders checked: orangecheck holds the first guardian's key, but step 5 already fails, so the code stays E_FEDERATION_BELOW_THRESHOLD (FEDERATION.md §3.3 step 9)",
+    "kind": "delegation",
+    "inputs": {
+        "principal": "federation:dd25e261b34c585bb84ac40366199bddeefb8cd6b7c2f72679f1899b8fb4576c",
+        "agent": "bc1qagent0000000000000000000000000000000000",
+        "scopes": [
+            "mcp:invoke(server=https://mcp.example.com,tool=invoice.create)"
+        ],
+        "bond": null,
+        "issued_at": "2026-04-22T12:00:00Z",
+        "expires_at": "2026-04-29T12:00:00Z",
+        "nonce": "fedfedfedfed00000000000000000000"
+    },
+    "expected": {
+        "canonical_message_id": "a54bccecaa15e8a4fc37e5595f7511fb8846cad70baa0d86fc505cc09eb62b95",
+        "envelope": {
+            "v": 1,
+            "kind": "agent-delegation",
+            "id": "a54bccecaa15e8a4fc37e5595f7511fb8846cad70baa0d86fc505cc09eb62b95",
+            "principal": {
+                "alg": "federation",
+                "descriptor_id": "dd25e261b34c585bb84ac40366199bddeefb8cd6b7c2f72679f1899b8fb4576c",
+                "descriptor": {
+                    "v": 1,
+                    "kind": "agent-federation",
+                    "threshold": "3-of-5",
+                    "guardians": [
+                        {
+                            "address": "bc1qguardian1000000000000000000000000000000",
+                            "alg": "bip322",
+                            "name": "alice"
+                        },
+                        {
+                            "address": "bc1qguardian2000000000000000000000000000000",
+                            "alg": "bip322",
+                            "name": "bob"
+                        },
+                        {
+                            "address": "bc1qguardian3000000000000000000000000000000",
+                            "alg": "bip322",
+                            "name": "carol"
+                        },
+                        {
+                            "address": "bc1qguardian4000000000000000000000000000000",
+                            "alg": "bip322",
+                            "name": "dave"
+                        },
+                        {
+                            "address": "bc1qguardian5000000000000000000000000000000",
+                            "alg": "bip322",
+                            "name": "erin"
+                        }
+                    ]
+                }
+            },
+            "agent": {
+                "address": "bc1qagent0000000000000000000000000000000000",
+                "alg": "bip322"
+            },
+            "scopes": [
+                "mcp:invoke(server=https://mcp.example.com,tool=invoice.create)"
+            ],
+            "bond": null,
+            "issued_at": "2026-04-22T12:00:00Z",
+            "expires_at": "2026-04-29T12:00:00Z",
+            "nonce": "fedfedfedfed00000000000000000000",
+            "revocation": {
+                "holders": [
+                    "principal"
+                ],
+                "ref": null
+            },
+            "sig": {
+                "alg": "federation-bip322",
+                "threshold": "3-of-5",
+                "signatures": [
+                    {
+                        "guardian_address": "bc1qguardian1000000000000000000000000000000",
+                        "value": "AAAA"
+                    },
+                    {
+                        "guardian_address": "bc1qguardian2000000000000000000000000000000",
+                        "value": "AAAA"
+                    }
+                ]
+            }
+        },
+        "verdict": "invalid",
+        "error_code": "E_FEDERATION_BELOW_THRESHOLD"
+    },
+    "cross_refs": {
+        "descriptor_vector": "v18-federation-descriptor-3of5.json",
+        "valid_baseline": "v19-federation-delegation-3of5-valid.json"
+    },
+    "key_holder_check": {
+        "threshold": 3,
+        "guardians": [
+            {
+                "subject": "guardian",
+                "address": "bc1qguardian1000000000000000000000000000000",
+                "keys_vector": "ks01",
+                "evidence": {},
+                "verdict": {
+                    "accept": false,
+                    "reason": "orangecheck_held"
+                }
+            },
+            {
+                "subject": "guardian",
+                "address": "bc1qguardian2000000000000000000000000000000",
+                "keys_vector": "ks06",
+                "evidence": {},
+                "verdict": {
+                    "accept": true,
+                    "reason": "unbound"
+                }
+            }
+        ],
+        "expected": {
+            "outcome": "REJECT",
+            "error_code": "E_FEDERATION_BELOW_THRESHOLD"
+        },
+        "note": "Step 9 runs only once steps 1–8 pass, so a delegation that fails an earlier step keeps that step's code. Judging needs each guardian's key-holder records, so the vector supplies the verdict OC Attest KEY-HOLDER.md §8 gives for each signature, as wallet_link_check supplies a link's verdict. keys_vector (with keys_case) names the vector in oc-packages keys/test-vectors/keys-v1.json whose records give it. Addresses are labels: the verdict, not the label, decides."
+    }
+}

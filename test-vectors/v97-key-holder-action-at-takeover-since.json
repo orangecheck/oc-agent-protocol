@@ -1,0 +1,101 @@
+{
+    "description": "v81's action under v71, by an agent whose takeover exists, anchored at the takeover's since block: the delegation is accepted and the action refused (E_KEY_HOLDER_REFUSED, SPEC §8.2 step 8a).",
+    "kind": "action",
+    "inputs": {
+        "address": "bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw",
+        "content_hash": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "content_length": 1024,
+        "content_mime": "application/vnd.oc-lock+json",
+        "signed_at": "2026-04-22T12:05:00Z",
+        "delegation_id": "be6f88b7d00bf88b60c9279e3df8abd40406c21daedd8a04afa9fca60620c18d",
+        "scope_exercised": "lock:seal(recipient=bc1qalice000000000000000000000000000000000)",
+        "content_ref": null,
+        "ots": null
+    },
+    "expected": {
+        "canonical_message": "oc-agent:action:v1\naddress: bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw\ncontent_hash: sha256:3333333333333333333333333333333333333333333333333333333333333333\ncontent_length: 1024\ncontent_mime: application/vnd.oc-lock+json\nsigned_at: 2026-04-22T12:05:00Z\ndelegation_id: be6f88b7d00bf88b60c9279e3df8abd40406c21daedd8a04afa9fca60620c18d\nscope_exercised: lock:seal(recipient=bc1qalice000000000000000000000000000000000)",
+        "canonical_message_bytes_len": 413,
+        "id": "0586993e91dd9fbc602c485f2c8b43a3ad0103df4f11e5a581fa77ac7af857f9",
+        "envelope": {
+            "v": 1,
+            "kind": "agent-action",
+            "id": "0586993e91dd9fbc602c485f2c8b43a3ad0103df4f11e5a581fa77ac7af857f9",
+            "content": {
+                "hash": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+                "length": 1024,
+                "mime": "application/vnd.oc-lock+json",
+                "ref": null
+            },
+            "signer": {
+                "address": "bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw",
+                "alg": "bip322"
+            },
+            "signed_at": "2026-04-22T12:05:00Z",
+            "delegation_id": "be6f88b7d00bf88b60c9279e3df8abd40406c21daedd8a04afa9fca60620c18d",
+            "scope_exercised": "lock:seal(recipient=bc1qalice000000000000000000000000000000000)",
+            "ots": {
+                "status": "confirmed",
+                "proof": "AA==",
+                "calendars": [],
+                "block_height": 977100,
+                "block_hash": "00000000000000000000886598c890976f4cd4a493bb1c56d2021e8925525783",
+                "upgraded_at": "2026-04-25T00:00:00Z"
+            },
+            "sig": {
+                "alg": "bip322",
+                "pubkey": "bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw",
+                "value": "AkcwRAIgT78h8O+gt3+XMC5YMJJZHc6sr7a2xF8YwAGkVy7JHasCIFQncZSEYBp2fEKgWKPOylegbGSd+jB7TmpYTm7aSkePASEDG4TFVnsSZECZXT7VqroFZdceGDRgSBn/nBf16dXdB48="
+            }
+        }
+    },
+    "anchor_check": {
+        "anchor_message": "oc-agent:action:v1\naddress: bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw\ncontent_hash: sha256:3333333333333333333333333333333333333333333333333333333333333333\ncontent_length: 1024\ncontent_mime: application/vnd.oc-lock+json\nsigned_at: 2026-04-22T12:05:00Z\ndelegation_id: be6f88b7d00bf88b60c9279e3df8abd40406c21daedd8a04afa9fca60620c18d\nscope_exercised: lock:seal(recipient=bc1qalice000000000000000000000000000000000)\nsig: AkcwRAIgT78h8O+gt3+XMC5YMJJZHc6sr7a2xF8YwAGkVy7JHasCIFQncZSEYBp2fEKgWKPOylegbGSd+jB7TmpYTm7aSkePASEDG4TFVnsSZECZXT7VqroFZdceGDRgSBn/nBf16dXdB48=",
+        "anchor_message_bytes_len": 563,
+        "anchor_digest": "66f52eff84cfa8b99338c63a0b89b2012b6f988bf76c9e8f3ba0c5432e2853db",
+        "anchors": {}
+    },
+    "cross_refs": {
+        "delegation_vector": "v71-sig-p2wpkh-delegation.json"
+    },
+    "key_holder_check": {
+        "anchors": {
+            "66f52eff84cfa8b99338c63a0b89b2012b6f988bf76c9e8f3ba0c5432e2853db": 977100
+        },
+        "checks": [
+            {
+                "subject": "delegation",
+                "address": "bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw",
+                "keys_vector": "ks02",
+                "evidence": {},
+                "verdict": {
+                    "accept": true,
+                    "reason": "ambiguous_window"
+                },
+                "expected": {
+                    "outcome": "ACCEPT"
+                }
+            },
+            {
+                "subject": "action",
+                "address": "bc1q0xcqpzrky6eff2g52qdye53xkk9jxkvrh6yhyw",
+                "keys_vector": "ks02",
+                "evidence": {
+                    "anchoredAt": 977100
+                },
+                "verdict": {
+                    "accept": false,
+                    "reason": "before_takeover"
+                },
+                "expected": {
+                    "outcome": "REJECT",
+                    "error_code": "E_KEY_HOLDER_REFUSED"
+                }
+            }
+        ],
+        "expected": {
+            "outcome": "REJECT",
+            "error_code": "E_KEY_HOLDER_REFUSED"
+        },
+        "note": "SPEC §8.2 step 8a: the action's anchor_digest is anchored at 977100, the takeover's since block, so orangecheck held the key when it was signed. The delegation (step 5a) has no evidence and is accepted. The checks run in order, 5a before 8a, and the result is the first that does not accept. The vector supplies each verdict OC Attest KEY-HOLDER.md §8 gives for the signer, as wallet_link_check supplies a link's verdict; oc-packages keys/test-vectors/keys-v1.json ks02 computes it from records, with this evidence."
+    }
+}

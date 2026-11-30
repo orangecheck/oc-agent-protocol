@@ -441,6 +441,7 @@ Given `D`:
 3. **Canonical consistency.** Reconstruct the canonical message from (`D.principal.address`, `D.agent.address`, sorted `D.scopes`, `D.bond?.sats | 0`, `D.bond?.attestation_id | "none"`, `D.issued_at`, `D.expires_at`, `D.nonce`). Compute `id' = H(canonical)`. If `hex(id') !== D.id` → `E_BAD_ID`.
 4. **Scope grammar.** Every entry of `D.scopes` MUST parse per §7.1 and lie within the registry per §7.3 / §7.6. Else `E_BAD_SCOPE_GRAMMAR`.
 5. **Signature verify.** Verify `D.sig.value` under BIP-322 as a signature by `D.principal.address` over ASCII `D.id`. If invalid → `E_BAD_SIG`.
+5a. **Key holder (optional, 2.1.0).** A verifier MAY judge step 5's signature for `D.principal.address` under OC Attest [KEY-HOLDER.md](https://github.com/orangecheck/oc-attest-protocol/blob/main/KEY-HOLDER.md) 1.0-draft-14 §8 (a proposal), the rule for an address whose identity key orangecheck may hold. It reads the address's key-holder records (KEY-HOLDER §9) from the relays it asks in step 7, as §10.4 reads them, to §10.4's read floor, and judges the signature with no evidence, since a delegation carries no anchor (§5.5). A refusal → `E_KEY_HOLDER_REFUSED`. Short of the floor, or in any other case KEY-HOLDER §8 reads as unread, the key-holder check has not been performed: the verifier MUST either fail for now or report the result as unchecked for key holder, and MUST NOT report the delegation as refused (`E_KEY_HOLDER_REFUSED`) or its key holder as checked. An address with no record is plain Bitcoin. A verifier that skips this step MUST NOT report the key holder as checked. From the next major version of this spec, the step is a MUST.
 6. **Temporal check.** If `now < D.issued_at` → `E_NOT_YET_VALID`. If `now >= D.expires_at` → `E_EXPIRED`. Under a sub-delegation chain, every link is checked at `now`.
 7. **Revocation check.** Query §9 revocation registries for a valid revocation targeting `D.id` (§9.4). If one is in effect at or before `now` (§9.3), or its effective time precedes `A.signed_at` (§9.3) → `E_REVOKED`. An audit (§8.6) decides by §9.3's order instead. Only the read floor of relays answering in full, with none cut off (§10.4), can show that none exists.
 
@@ -449,6 +450,7 @@ Given `D`:
 Given `A`:
 
 8. **Base stamp check.** Run OC Stamp §8.1 steps 1–5 against `A`, treating `A` as a stamp envelope, with the canonical message of §5.1 and, in step 5, the proof walked from `anchor_digest(A)` (§5.6) instead of `id`. This produces `OK_stamp` or an error; a stamp error is returned with code `E_BAD_ACTION_STAMP`.
+8a. **Key holder (optional, 2.1.0).** As step 5a, for step 8's signature by `A.signer.address`, with the action's anchor as evidence: `anchoredAt` is the height of the anchor step 8 verified (§5.5: the lowest among the copies whose signature verified), and an action with none passes no evidence. A refusal → `E_KEY_HOLDER_REFUSED`, not `E_BAD_ACTION_STAMP`: step 8 runs OC Stamp's steps 1–5 only, never Stamp's own key-holder step. So an action anchored at or below a takeover's since block is refused, one anchored below the custodial binding's own anchor is plain Bitcoin, and a pending one gets the address's verdict as its records stand.
 
 ### 8.3 Verify authority
 
@@ -496,6 +498,8 @@ If caller policy requires a bond:
 | `E_BAD_ACTION_STAMP` clean | Holder of `D.agent.address` at `A.signed_at` authorized this action. |
 | `E_SCOPE_DENIED` absent | The exercised scope is a legal narrowing of a granted scope. |
 | `E_BOND_UNVERIFIED` absent | The principal's declared bond is currently still staked, by an attestation of the principal's address or of a wallet linked to it now. |
+| `E_KEY_HOLDER_REFUSED` absent on D | When checked (§8.1 step 5a): the principal's key-holder records, read to their floor, do not refuse the delegation's signature. A delegation carries no evidence of when it was signed, so this is the address's verdict as its records stand at verification time. |
+| `E_KEY_HOLDER_REFUSED` absent on A | When checked (§8.2 step 8a): the agent's key-holder records do not refuse the action's signature, judged with its verified anchor where it has one. |
 
 Verification is entirely local: envelope + Nostr relay transcripts + Bitcoin headers. **No ochk.io endpoint is required or consulted at verify time.**
 
@@ -509,6 +513,8 @@ a log of actions. It runs §8.1–8.3 with these changes:
   before the action, `E_REVOCATION_UNPLACED` for one dated at or before the
   action that it cannot place.
 - Steps 11a and 11b are not run.
+- Steps 5a and 8a, when run, are unchanged: step 8a's evidence is the same
+  verified anchor, so an audit and a later live check judge the action alike.
 
 `A.signed_at` is the agent's own claim, anchored or not. An anchor the verifier
 has checked (§5.5) shows that `A`'s signature existed when its block was mined.
@@ -702,6 +708,10 @@ is absent, empty, or omits either. A revocation signed by any other address →
 delegation id can carry different `holders`, and a verifier cannot tell which
 the principal wrote. Revoking only removes authority, so the agent's revocation
 stands on every copy. `holders` is informational.
+
+A revocation's signature is not judged under OC Attest KEY-HOLDER.md §8
+(§8.1 step 5a). It only ends what its signer granted, so a revocation by
+an address whose key orangecheck holds still revokes.
 
 > **Errata (2026-09-24).** Earlier text derived the authorised set from
 > `holders` alone. Because `holders` is not signed, the set a verifier computed
@@ -962,6 +972,7 @@ Client errors MUST use these codes.
 | `E_SCOPES_BOTH_PROVIDED` _(v1.2)_ | Envelope carries both `scopes` and `scopes_encrypted`. Pick one. See [`PRIVATE-SCOPE.md`](./PRIVATE-SCOPE.md) §2 step P1. |
 | `E_SCOPES_NEITHER_PROVIDED` _(v1.2)_ | Envelope carries neither `scopes` nor `scopes_encrypted`. See `PRIVATE-SCOPE.md` §2 step P2. |
 | `E_SCOPES_UNREADABLE` _(v1.2)_ | Verifier cannot decrypt `scopes_encrypted` — no held key matches any recipient. See `PRIVATE-SCOPE.md` §2 step P5. |
+| `E_KEY_HOLDER_REFUSED` _(2.1.0)_ | OC Attest KEY-HOLDER.md §8 refuses the principal's signature on a delegation (§8.1 step 5a), a link's (`SUB-DELEGATION.md` §2.2 step 3c), enough guardians' (`FEDERATION.md` §3.3 step 9), or the agent's on an action (§8.2 step 8a). A key holder that could not be read is never this code. |
 | `E_BAD_LOCK_ENVELOPE` _(v1.2)_ | The embedded OC Lock envelope failed its own verification (signature, canonical, expiry). See `PRIVATE-SCOPE.md` §2 step P4 and OC Lock SPEC §8. |
 | `E_FEDERATION_DESCRIPTOR_MISMATCH` _(v1.2)_ | A federation principal's `descriptor_id` is not the hash of its inlined `descriptor`. See [`FEDERATION.md`](./FEDERATION.md) §3.3 step 3. |
 | `E_FEDERATION_THRESHOLD_MISMATCH` _(v1.2)_ | `sig.threshold` does not equal `principal.descriptor.threshold`. See `FEDERATION.md` §3.3 step 4. |
@@ -988,6 +999,7 @@ Client errors MUST use these codes.
 - **When an action was signed.** `A.signed_at` is the agent's own statement. Live verification bounds it by the verifier's clock (§8.3 step 11a); an audit can only report it (§8.6). An OTS anchor bounds the signing from above, by its block, and never fixes `signed_at`.
 - **When an envelope was published.** An anchor dates a signature. A revocation signed and anchored early, and kept back, orders before every action anchored after it once it is published (`SECURITY.md` T9e).
 - **Post-quantum authenticity.** secp256k1 breaks under a sufficiently large quantum computer. No PQ layer in v1.
+- **Who held the key when a delegation was signed.** A delegation carries no anchor (§5.5), so §8.1 step 5a judges it as the principal's address stands at verification time. A delegation made while orangecheck held the address's key is accepted once that address's takeover exists. That key signs nothing but its own binding, so such a delegation is misconduct, the residual OC Attest KEY-HOLDER.md §10 names. An anchored action is judged by its anchor (§8.2 step 8a).
 
 ### 12.3 Trust assumptions
 
@@ -1023,6 +1035,7 @@ A client is OC Agent v1 compliant if and only if:
 - [ ] Orders an action against a revocation in an audit by §9.3's table: `E_REVOKED` only for an anchored revocation, `E_REVOCATION_UNPLACED` for an unanchored one dated at or before the action
 - [ ] Publishes delegations to Nostr kind-30083 and revocations to kind-30085 per §10
 - [ ] Queries relays with `#d` and `#t` filters only, pages each read to a short page, and treats a relay that did not answer in full as not heard back; "no revocation" only at the read floor with none cut off, per §10.4
+- [ ] When it checks key holders, judges a delegation's principal with no evidence and an action's agent with its verified anchor under OC Attest KEY-HOLDER.md §8, never judges a revocation, and reports an unread key holder as unchecked, never refused or checked (§8.1 step 5a, §8.2 step 8a)
 - [ ] Produces error codes per §11
 - [ ] Rejects unknown `v`; preserves unknown fields on relay
 - [ ] Passes every committed test vector in [`test-vectors/`](./test-vectors/)
