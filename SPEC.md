@@ -963,6 +963,11 @@ Client errors MUST use these codes.
 | `E_SCOPES_NEITHER_PROVIDED` _(v1.2)_ | Envelope carries neither `scopes` nor `scopes_encrypted`. See `PRIVATE-SCOPE.md` §2 step P2. |
 | `E_SCOPES_UNREADABLE` _(v1.2)_ | Verifier cannot decrypt `scopes_encrypted` — no held key matches any recipient. See `PRIVATE-SCOPE.md` §2 step P5. |
 | `E_BAD_LOCK_ENVELOPE` _(v1.2)_ | The embedded OC Lock envelope failed its own verification (signature, canonical, expiry). See `PRIVATE-SCOPE.md` §2 step P4 and OC Lock SPEC §8. |
+| `E_FEDERATION_DESCRIPTOR_MISMATCH` _(v1.2)_ | A federation principal's `descriptor_id` is not the hash of its inlined `descriptor`. See [`FEDERATION.md`](./FEDERATION.md) §3.3 step 3. |
+| `E_FEDERATION_THRESHOLD_MISMATCH` _(v1.2)_ | `sig.threshold` does not equal `principal.descriptor.threshold`. See `FEDERATION.md` §3.3 step 4. |
+| `E_FEDERATION_BELOW_THRESHOLD` _(v1.2)_ | A federation delegation carries fewer than M guardian signatures (`FEDERATION.md` §3.3 step 5), or a federation revocation has fewer than M that verify, each from a distinct guardian (§4). |
+| `E_FEDERATION_UNKNOWN_GUARDIAN` _(v1.2)_ | A federation delegation's signature is under an address not in `principal.descriptor.guardians`. See `FEDERATION.md` §3.3 step 6. |
+| `E_FEDERATION_DUPLICATE_GUARDIAN` _(v1.2)_ | Two of a federation delegation's signatures share a `guardian_address`. See `FEDERATION.md` §3.3 step 7. |
 
 ## 12. Security model
 

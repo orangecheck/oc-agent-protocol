@@ -4,6 +4,10 @@ All notable changes to the OC Agent Protocol specification.
 
 ## [Unreleased]
 
+### Added — 2026-11-30
+
+- **§11 names the federation codes.** `E_FEDERATION_DESCRIPTOR_MISMATCH`, `E_FEDERATION_THRESHOLD_MISMATCH`, `E_FEDERATION_BELOW_THRESHOLD`, `E_FEDERATION_UNKNOWN_GUARDIAN` and `E_FEDERATION_DUPLICATE_GUARDIAN`, the codes vectors v20–v24 give, are listed with the rest, and `FEDERATION.md` §3.3 steps 3–7 and §4 name the one each gives. A federation revocation short of M is `E_FEDERATION_BELOW_THRESHOLD`. No result changes.
+
 ## [2.0.0] — 2026-11-29 — an anchor covers the signed envelope
 
 **Major release.** An audit can now give a different result from 1.11 for the same envelopes (v83: ok becomes `E_REVOKED`; an anchor over an id stops counting), and a change of result in a spec at 1.0 or later takes a major. No canonical-message, id or signature change; `v` stays 1. What changes is which anchors count, and what an audit does with a revocation that is not anchored. An anchor over an id, as 1.11 made them, no longer counts: stamp the envelope's `anchor_digest` again.

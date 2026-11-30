@@ -167,11 +167,11 @@ A v1.2 verifier accepts a federation-principal delegation iff:
 
 1. The single-address path checks all pass (id, scopes, bond, ttl, nonce shape, revocation-holders shape).
 2. `principal.alg == "federation"`.
-3. `principal.descriptor_id == H(canonical_descriptor_bytes_of(principal.descriptor))`.
-4. `sig.threshold == principal.descriptor.threshold`.
-5. `len(sig.signatures) ≥ M`.
-6. Every `sig.signatures[i].guardian_address` appears in `principal.descriptor.guardians`.
-7. No two entries in `sig.signatures` share a `guardian_address`.
+3. `principal.descriptor_id == H(canonical_descriptor_bytes_of(principal.descriptor))`, else `E_FEDERATION_DESCRIPTOR_MISMATCH`.
+4. `sig.threshold == principal.descriptor.threshold`, else `E_FEDERATION_THRESHOLD_MISMATCH`.
+5. `len(sig.signatures) ≥ M`, else `E_FEDERATION_BELOW_THRESHOLD`.
+6. Every `sig.signatures[i].guardian_address` appears in `principal.descriptor.guardians`, else `E_FEDERATION_UNKNOWN_GUARDIAN`.
+7. No two entries in `sig.signatures` share a `guardian_address`, else `E_FEDERATION_DUPLICATE_GUARDIAN`.
 8. Every `sig.signatures[i].value` verifies under BIP-322 against the hex-encoded delegation id.
 
 A v1-only verifier MUST reject any delegation whose top-level `principal.alg` is not `"bip322"` (§4.4 already requires this). The federation case is therefore safe to publish on existing Nostr relays — older verifiers will simply ignore it as a v1 violation, which is the correct backward-compat posture.
@@ -184,7 +184,7 @@ A v1-only verifier MUST reject any delegation whose top-level `principal.alg` is
 
 As in SPEC §9.5, the principal federation (M-of-N guardians signing) and the agent (single-address BIP-322, since the agent identity is still a single address) may always revoke, whatever `revocation.holders` says. `holders` is informational.
 
-A federation revocation stands on M signatures that verify, each from a distinct guardian in the descriptor. Entries beside them that are malformed, from an address that is not a guardian, repeated, or that do not verify are passed over, and `sig.alg` and `sig.threshold` (copies outside the signed bytes) are not read: none of these may void a revocation the federation did sign (vector v39). As in SPEC §9.1, the id is computed from the signed fields, the signatures are checked against it, and the envelope's `id`, `kind` and a `null` reason decide nothing. A grant (§3.3) stays strict.
+A federation revocation stands on M signatures that verify, each from a distinct guardian in the descriptor; fewer is `E_FEDERATION_BELOW_THRESHOLD`. Entries beside them that are malformed, from an address that is not a guardian, repeated, or that do not verify are passed over, and `sig.alg` and `sig.threshold` (copies outside the signed bytes) are not read: none of these may void a revocation the federation did sign (vector v39). As in SPEC §9.1, the id is computed from the signed fields, the signatures are checked against it, and the envelope's `id`, `kind` and a `null` reason decide nothing. A grant (§3.3) stays strict.
 
 A federation revocation carries M signatures, and SPEC §5.6's `anchor_digest` covers one. No anchor form for it is defined yet, so it counts as not anchored in SPEC §9.3 (2.0.0): in an audit it never revokes an action, and dated at or before one it gives `E_REVOCATION_UNPLACED`. Live verification is unchanged. An anchor form that covers every signature a federation revocation relies on is future work.
 
