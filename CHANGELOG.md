@@ -4,6 +4,10 @@ All notable changes to the OC Agent Protocol specification.
 
 ## [Unreleased]
 
+### Changed — 2026-12-09
+
+- **Reference relay set** (§10.1): names `nostr.mom` and `nostr-01.yakihonne.com` in place of `relay.damus.io` and `nostr.oxtr.dev`, as `@orangecheck/nostr-core` 0.8.4 and 0.9.1's default set does and the reference app now uses. Non-normative; nothing a client MUST do changes.
+
 ## [2.1.0] — 2026-12-02 — the key holder
 
 **Minor release.** No canonical-message, id or signature change. A verifier that does not check key holders gives the same result as 2.0.0 for every envelope.
