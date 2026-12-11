@@ -4,6 +4,10 @@ All notable changes to the OC Agent Protocol specification.
 
 ## [Unreleased]
 
+### Changed — 2026-12-11
+
+- **§8.4 step 15c, clarified.** `D.bond` declares sats only. The attestation's `sats_bonded`, resolved now, must still be at least `D.bond.sats`, which a caller's policy can raise but not lower, as §11's `E_BOND_UNVERIFIED` row says. `days_unspent` is checked against the caller's policy alone. No canonical-message, id or signature change.
+
 ### Changed — 2026-12-09
 
 - **Reference relay set** (§10.1): names `nostr.mom` and `nostr-01.yakihonne.com` in place of `relay.damus.io` and `nostr.oxtr.dev`, as `@orangecheck/nostr-core` 0.8.4 and 0.9.1's default set does and the reference app now uses. Non-normative; nothing a client MUST do changes.

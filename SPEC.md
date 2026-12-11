@@ -481,7 +481,7 @@ If caller policy requires a bond:
 15. **Attestation re-resolution.** Resolve `D.bond.attestation_id` via `@orangecheck/sdk#verify` and require all of:
     a. the attestation resolves, and its id is `D.bond.attestation_id`;
     b. the attestation's address equals `D.principal.address`, or is a wallet linked to it now (below);
-    c. declared `sats_bonded` and `days_unspent` are still true (or still exceed the caller's policy).
+    c. the attestation's `sats_bonded`, resolved now, is still at least `D.bond.sats`, and its `days_unspent` meets the caller's policy. `D.bond` declares sats only, so `days_unspent` is checked against the caller's policy alone, and not at all when the policy sets no days. A policy can raise the sats floor above `D.bond.sats`, never lower it.
 
     Else `E_BOND_UNVERIFIED`.
 
