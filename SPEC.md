@@ -32,7 +32,7 @@ A principal MAY delegate to themselves (a "self-agent": same Bitcoin address as 
 
 All actors are identified by **mainnet Bitcoin addresses** (P2WPKH, P2SH-P2WPKH, P2TR, or P2PKH). The address is the full identity: there are no usernames, keyservers, or accounts in the protocol.
 
-A delegation MAY include an optional **OrangeCheck attestation reference** (`bond.attestation_id`) binding the delegation to a declared sats-bonded × days-unspent signal at the moment of issuance. The reference is **self-declared** and **re-verifiable**: a verifier that cares about stake MUST re-resolve the attestation against current chain state rather than trusting the declared values, and MUST check that the attestation was signed by `principal.address`, or by a wallet linked to it (§8.4 step 15).
+A delegation MAY include an optional **OrangeCheck attestation reference** (`bond.attestation_id`) binding the delegation to that attestation's sats-bonded × days-unspent signal, with the bonded sats declared in `bond.sats` at the moment of issuance. The reference is **self-declared** and **re-verifiable**: a verifier that cares about stake MUST re-resolve the attestation against current chain state rather than trusting the declared sats, and MUST check that the attestation was signed by `principal.address`, or by a wallet linked to it (§8.4 step 15).
 
 An agent address SHOULD be distinct from the principal's address in typical deployments. Same-address self-delegation is permitted and useful for intent declarations ("I am about to do X").
 
@@ -481,7 +481,7 @@ If caller policy requires a bond:
 15. **Attestation re-resolution.** Resolve `D.bond.attestation_id` via `@orangecheck/sdk#verify` and require all of:
     a. the attestation resolves, and its id is `D.bond.attestation_id`;
     b. the attestation's address equals `D.principal.address`, or is a wallet linked to it now (below);
-    c. the attestation's `sats_bonded`, resolved now, is still at least `D.bond.sats`, and its `days_unspent` meets the caller's policy. `D.bond` declares sats only, so `days_unspent` is checked against the caller's policy alone, and not at all when the policy sets no days. A policy can raise the sats floor above `D.bond.sats`, never lower it.
+    c. the attestation's `sats_bonded`, resolved now, is still at least `D.bond.sats`, and its `days_unspent` meets the caller's policy. `D.bond` declares sats only, so `days_unspent` is checked against the caller's policy alone, and not at all when the policy sets no days. Whatever the policy, the sats floor here is `D.bond.sats`: a lower threshold does not lower it, and a higher one has already refused at step 14.
 
     Else `E_BOND_UNVERIFIED`.
 
@@ -1010,7 +1010,7 @@ Client errors MUST use these codes.
 
 ### 12.4 Bond semantics
 
-The bond is **not escrow**. OC Agent does not enforce slashing on-chain; the sats remain in the principal's wallet and remain spendable. What the bond binds is the OrangeCheck attestation: publicly auditable "the principal declared N sats bonded × M days unspent at the moment of delegation." If the agent misbehaves, the principal's public reputation is on the hook — the same reputational mechanism that makes OrangeCheck itself load-bearing. A verifier that requires a bond is requiring a principal who is willing to make their behavior publicly scored.
+The bond is **not escrow**. OC Agent does not enforce slashing on-chain; the sats remain in the principal's wallet and remain spendable. What the bond binds is the OrangeCheck attestation: publicly auditable "the principal declared N sats bonded under this attestation at the moment of delegation", and anyone can re-read the attestation's sats and days unspent from the chain. If the agent misbehaves, the principal's public reputation is on the hook — the same reputational mechanism that makes OrangeCheck itself load-bearing. A verifier that requires a bond is requiring a principal who is willing to make their behavior publicly scored.
 
 This is the same trust architecture as the rest of the OrangeCheck stack: **reputation is a function of staked sats over time, made publicly verifiable by Bitcoin-address-bound signatures.** OC Agent inherits that architecture and applies it to delegation.
 

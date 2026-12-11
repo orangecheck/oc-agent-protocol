@@ -6,7 +6,12 @@ All notable changes to the OC Agent Protocol specification.
 
 ### Changed — 2026-12-11
 
-- **§8.4 step 15c, clarified.** `D.bond` declares sats only. The attestation's `sats_bonded`, resolved now, must still be at least `D.bond.sats`, which a caller's policy can raise but not lower, as §11's `E_BOND_UNVERIFIED` row says. `days_unspent` is checked against the caller's policy alone. No canonical-message, id or signature change.
+- **§8.4 step 15c, clarified.** `D.bond` declares sats only. The attestation's `sats_bonded`, resolved now, must still be at least `D.bond.sats` whatever the caller's policy, as §11's `E_BOND_UNVERIFIED` row says; a policy threshold above `D.bond.sats` has already refused at step 14. `days_unspent` is checked against the caller's policy alone. No canonical-message, id or signature change.
+- **A delegation declares sats only, in the prose too.** §2's attestation reference, §12.4, `PROTOCOL.md`'s example delegation and `LIFECYCLE.md`'s bond row no longer read as if a delegation declares days; `LIFECYCLE.md` named a `bond.days` field the envelope does not have. Non-normative.
+
+### Added — 2026-12-11
+
+- **Bond vectors v103 and v104.** v103 is v01's delegation, which carries no bond, under a policy that requires one: `E_NO_BOND` (§8.4 step 13). v104 is v02's bond, declared at 500000 sats, under a policy that requires 600000: `E_BOND_UNMET` (step 14), though the attestation bonds 600000 sats now.
 
 ### Changed — 2026-12-09
 

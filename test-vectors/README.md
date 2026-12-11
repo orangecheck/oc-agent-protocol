@@ -26,7 +26,7 @@ Each `.json` file in this directory is an independent vector. The schema varies 
 }
 ```
 
-`signature_check` is present only in v67–v76, whose envelopes carry real signatures, and in v94–v96, which copy v71. `anchor_check` is present only in v81–v93 (see "Anchor vectors" below), and in v97–v99, which copy v81. `key_holder_check` is present only in v94–v102 (see "Key-holder vectors" below).
+`signature_check` is present only in v67–v76, whose envelopes carry real signatures, and in v94–v96, which copy v71. `anchor_check` is present only in v81–v93 (see "Anchor vectors" below), and in v97–v99, which copy v81. `key_holder_check` is present only in v94–v102 (see "Key-holder vectors" below). `bond_check` is present only in v77–v80, v103 and v104, and `wallet_link_check` only in v79 and v80 (see "Bond vectors" below).
 
 See `SPEC.md` §4.1, §5.1, §9.1 for the canonical-message shape of each envelope kind.
 
@@ -243,12 +243,14 @@ with the same fields as a `checks` entry) and `expected`: M accepted passes,
 M only with the unread ones is `UNCHECKED`, fewer is `E_KEY_HOLDER_REFUSED`,
 and a delegation that fails an earlier step keeps that step's code.
 
-### Bond vectors (v77–v80)
+### Bond vectors (v77–v80, v103, v104)
 
 Each is v02's delegation, unchanged, with a `bond_check` block: the
 attestation as resolved at verification time (`attestation_id`, the
 `address` that signed it, current `sats` and `days`), a policy, and the
-expected outcome of SPEC §8.4 step 15. Resolution needs the chain, so the
+expected outcome of SPEC §8.4 steps 13 to 15. v103 is v01's delegation
+instead, which carries no bond, so its `resolved_attestation` is null.
+Resolution needs the chain, so the
 vector supplies its result. v79 and v80 add a `wallet_link_check` for a
 verifier that reads wallet links: the same attestation and policy, plus the
 verdict OC Attest `KEY-HOLDER.md` §8.1 gives for this wallet and principal,
@@ -262,6 +264,8 @@ oc-packages (`kb01`–`kb16`) judges links from records.
 | `v78-bond-attestation-of-another-address.json` | delegation | An attestation whose address is not `principal.address` and no wallet linked to it: refused (`E_BOND_UNVERIFIED`) |
 | `v79-bond-linked-wallet.json` | delegation | A wallet linked to the principal: refused without wallet links, accepted with them |
 | `v80-bond-wallet-linked-elsewhere.json` | delegation | A wallet linked to another identity: refused either way (`E_BOND_UNVERIFIED`) |
+| `v103-bond-none.json` | delegation | v01, no bond, under a policy that requires one: refused (`E_NO_BOND`, step 13) |
+| `v104-bond-below-policy.json` | delegation | A declared bond below the policy's threshold, though the attestation would meet it now: refused (`E_BOND_UNMET`, step 14) |
 
 ### Sub-delegation positive (v1.1)
 

@@ -28,7 +28,7 @@ This is the same pattern as the rest of the stack:
 
 A delegation is a statement from a principal's Bitcoin address:
 
-> I, `bc1qprincipal…`, authorize `bc1qagent…` to perform actions matching scope set S, bonded at 250,000 sats × 180 days under my OrangeCheck attestation, until Friday 2026-04-29T12:00Z.
+> I, `bc1qprincipal…`, authorize `bc1qagent…` to perform actions matching scope set S, with 250,000 sats bonded under my OrangeCheck attestation, until Friday 2026-04-29T12:00Z.
 
 That statement is serialized into a canonical message (§SPEC 4.1), hashed to produce an envelope id, signed via BIP-322 by the principal, and written into a JSON envelope. The envelope is one artifact — it travels over any medium that can carry bytes: a URL fragment, an email, a QR code, a Nostr event, an MCP tool result.
 
