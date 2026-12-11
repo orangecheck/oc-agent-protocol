@@ -56,9 +56,9 @@ Typical bugs:
 
 ## A note on signatures
 
-- In v01–v66, `sig.value` is a placeholder (e.g. `"AAAA"`), not a signature. Those vectors test the canonical message, the id and the envelope; a verifier that runs them needs its signature check stubbed or skipped.
+- In v01–v66, v77–v80 and v100–v104, `sig.value` (or each guardian's `value`) is a placeholder (e.g. `"AAAA"`), not a signature. Those vectors test the canonical message, the id and the envelope; a verifier that runs them needs its signature check stubbed or skipped.
 - v67–v76 carry real signatures from disclosed burn keys (see "Signature vectors" below). Two wallets signing the same id need not produce the same bytes: an ECDSA wallet may not use RFC 6979 nonces, and a BIP-340 (P2TR) signature takes fresh auxiliary randomness. The assertion is that a signature **verifies**, never that it equals a stored one.
-- v81–v93 carry real signatures from the same keys, and their `anchor_digest` covers the stored signature: an implementation checks the digest of the envelope as stored, never of one it signs again.
+- v81–v99 carry real signatures from the same keys (v94–v96 copy v71's). In v81–v93 and v97–v99 the `anchor_digest` covers the stored signature: an implementation checks the digest of the envelope as stored, never of one it signs again.
 
 ## Test harness
 
