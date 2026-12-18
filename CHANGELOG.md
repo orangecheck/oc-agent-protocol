@@ -4,6 +4,10 @@ All notable changes to the OC Agent Protocol specification.
 
 ## [Unreleased]
 
+### Changed — 2026-12-18
+
+- **§8.1 step 5a, the key holder's read floor.** A verifier that checks key holders reads the principal's key-holder records to the read floor of OC Attest `KEY-HOLDER.md` §7, no longer §10.4's; step 8a, `SUB-DELEGATION.md` and `FEDERATION.md` read as step 5a does. Key records carry a write quorum of their own, three (`KEY-HOLDER.md` 1.1.0 §9), so that floor is three of five. §10.4 is unchanged: a revocation's absence keeps the write quorum of 2 (§9.4) and the floor of four of five. No canonical-message, id, signature or vector change.
+
 ### Changed — 2026-12-11
 
 - **§8.4 step 15c, clarified.** `D.bond` declares sats only. The attestation's `sats_bonded`, resolved now, must still be at least `D.bond.sats` whatever the caller's policy, as §11's `E_BOND_UNVERIFIED` row says; a policy threshold above `D.bond.sats` has already refused at step 14. `days_unspent` is checked against the caller's policy alone. No canonical-message, id or signature change.
