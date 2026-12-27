@@ -6,6 +6,7 @@ All notable changes to the OC Agent Protocol specification.
 
 ### Changed — 2026-12-27
 
+- **§8 guarantee table and §14 checklist; PROTOCOL's action commitments; SECURITY guarantees 1 and 2, T8 and compliance 1.** Wording only, no wire or verification change. A signature proves who signed, not when: `issued_at` and `signed_at` are the signers' own statements (§12), and an anchor, outside the signature, bounds the signing by its block (§5). Either the principal or the agent may revoke, whatever `revocation.holders` says (§9). A verifier rejects a delegation or action with unknown `v` and never refuses a revocation over it (§9).
 - **LIFECYCLE §1.1 to §1.3 and §3; SPEC §1 and §3.** The notes say what §8.3, §8.4, §9.3 and §9.5 say: the canonical message is what the id covers (`revocation.holders` is outside it); the bond check is optional, for a verifier whose policy requires a bond; an action's anchor is compared against an anchored revocation, and against an unanchored one both `signed_at` claims are, so a backdated action is caught only when the revocation is anchored; an action is in its window when `issued_at <= signed_at < expires_at`. §1 (Actors) and §3 (the envelope table and the authenticity rules) say the principal or the agent may sign a revocation, as §9.5 does; LIFECYCLE §1.3 says a revoker. No canonical-message, id, signature or vector change.
 - **WHY.md, why scope strings.** The scope string is read where the client shows it; the wallet signs the delegation's id (SPEC §4.5), not the scope text. No rule changes.
 

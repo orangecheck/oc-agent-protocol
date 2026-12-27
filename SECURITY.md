@@ -8,8 +8,8 @@ A consolidated view of what the protocol proves, what it does not prove, the tru
 
 A **full verification** (§SPEC 8) of an agent-action `A` against its cited delegation `D` establishes, under the usual Bitcoin cryptographic assumptions:
 
-1. **Grant authenticity.** The holder of `D.principal.address`'s private key, at the time indicated by `D.issued_at`, produced the BIP-322 signature `D.sig.value`.
-2. **Action authenticity.** The holder of `A.signer.address`'s private key, at `A.signed_at`, produced the BIP-322 signature `A.sig.value`.
+1. **Grant authenticity.** The holder of `D.principal.address`'s private key produced the BIP-322 signature `D.sig.value`. `D.issued_at` is a field the principal signed, not a time the signature proves.
+2. **Action authenticity.** The holder of `A.signer.address`'s private key produced the BIP-322 signature `A.sig.value`. `A.signed_at` is the agent's own statement (§SPEC 12): live verification bounds it by the verifier's clock, and a checked anchor bounds the signing from above.
 3. **Delegation linkage.** `A` cites a specific delegation (`A.delegation_id === D.id`) and was signed by the delegated agent (`A.signer.address === D.agent.address`).
 4. **Scope containment.** `A.scope_exercised` is a sub-scope of at least one scope in `D.scopes`, per the deterministic sub-scope relation (§SPEC 7.4).
 5. **Temporal window.** `D.issued_at <= A.signed_at < D.expires_at`, and, in live verification, `D` is in force at the time of verification.
@@ -79,7 +79,7 @@ This is the same trust architecture as OrangeCheck itself: reputation priced in 
 
 **T7 — Revocation denial / censorship.** An attacker-friendly Nostr relay withholds a revocation from verifiers, or anyone floods a delegation's `t` tag so the revocation falls out of a relay's answer. Mitigated by recommending publication to ≥3 diverse relays, and by the read rule of §SPEC 10.4: a verifier MAY treat the delegation as unrevoked only when at least the read floor of the relays asked (those asked, less the write quorum of 2, plus one, and never fewer than one) answered in full, each read paged to a short page, and none was cut off, consistent with OC Lock §3.5. A relay that rejected the query, closed it, timed out, or whose read was cut off at a full page has not answered, and a cut-off relay blocks the conclusion: flooding only the relays that hold a revocation must leave the check unchecked, never unrevoked.
 
-**T8 — Revocation forgery.** Attacker publishes a revocation for D claiming to come from the principal. Mitigated by the revocation's BIP-322 signature against the principal (or agent, if authorized).
+**T8 — Revocation forgery.** Attacker publishes a revocation for D claiming to come from the principal. Mitigated by the revocation's BIP-322 signature, which must be the principal's or the agent's: either may revoke, whatever `revocation.holders` says (§SPEC 9).
 
 **T9 — Priority manipulation.** An action's `signed_at` is set earlier than a revocation. A live verifier refuses every action while a revocation is in effect (§SPEC 8.1 step 7) and bounds `signed_at` to its clock, so the claimed time decides nothing. In an audit (§SPEC 8.6), an anchored revocation is what decides: an action that is not anchored, or is anchored in the revocation's block or later, is revoked (§SPEC 9.3). Against a revocation that is not anchored, an audit compares the two claimed times, so an agent that dates an action before it is not caught, anchored action or not (vector v93). Anchor every revocation that may be weighed in an audit.
 
@@ -141,7 +141,7 @@ The order of §SPEC 9.3 needs an anchor on the envelope it places. A record outs
 
 A compliant implementation MUST:
 
-1. Never accept an envelope whose `v` is unknown.
+1. Never accept a delegation or action whose `v` is unknown. Decide a revocation on its signed bytes only, never refusing or skipping one over `v`, `id`, `kind`, `sig.pubkey` or `sig.alg` (§SPEC 9).
 2. Reconstruct the canonical message bit-for-bit from the envelope fields and compare the hash to the declared `id` before trusting any field.
 3. Verify the BIP-322 signature before evaluating scopes, bonds, or any field with semantic weight.
 4. Reject envelopes with unknown scope products or verbs in strict mode; in permissive mode, accept them and apply every constraint as written (§SPEC 7.4).

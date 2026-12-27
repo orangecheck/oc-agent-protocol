@@ -52,7 +52,7 @@ scope_exercised: lock:seal(recipient=bc1qalice)
 The action commits to:
 
 - What the agent did (`content.hash`, `content.length`, `content.mime`).
-- When it did it (`signed_at`; OTS anchor if present).
+- When the agent says it did it (`signed_at`, its own statement, SPEC §12). An OTS anchor sits outside the signature; once checked, it shows only that the signature existed by its block (SPEC §5).
 - Which delegation authorized it (`delegation_id`).
 - Which granted scope it exercised (`scope_exercised`).
 

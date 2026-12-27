@@ -491,11 +491,11 @@ If caller policy requires a bond:
 
 | Check clean | Guarantee |
 |---|---|
-| `E_BAD_SIG` on D | Holder of `D.principal.address` at `issued_at` authorized this delegation. |
+| `E_BAD_SIG` on D | Holder of `D.principal.address` authorized this delegation. `issued_at` is the principal's own statement. |
 | `E_REVOKED` absent | No revocation is in effect at the time of verification, and none predates the action's signed-at (modulo OTS anchoring, §9.3). In an audit, no revocation is placed at or before the action (§9.3). |
 | `E_REVOCATION_UNPLACED` absent | Audit only: no revocation dated at or before the action is left without an order against it (§9.3). |
 | `E_STALE` absent | The action was signed within the verifier's bound of the time of verification. |
-| `E_BAD_ACTION_STAMP` clean | Holder of `D.agent.address` at `A.signed_at` authorized this action. |
+| `E_BAD_ACTION_STAMP` clean | Holder of `D.agent.address` authorized this action. `A.signed_at` is the agent's own statement (§12). |
 | `E_SCOPE_DENIED` absent | The exercised scope is a legal narrowing of a granted scope. |
 | `E_BOND_UNVERIFIED` absent | The principal's declared bond is currently still staked, by an attestation of the principal's address or of a wallet linked to it now. |
 | `E_KEY_HOLDER_REFUSED` absent on D | When checked (§8.1 step 5a): the principal's key-holder records, read to their floor, do not refuse the delegation's signature. A delegation carries no evidence of when it was signed, so this is the address's verdict as its records stand at verification time. |
@@ -1037,7 +1037,7 @@ A client is OC Agent v1 compliant if and only if:
 - [ ] Queries relays with `#d` and `#t` filters only, pages each read to a short page, and treats a relay that did not answer in full as not heard back; "no revocation" only at the read floor with none cut off, per §10.4
 - [ ] When it checks key holders, judges a delegation's principal with no evidence and an action's agent with its verified anchor under OC Attest KEY-HOLDER.md §8, never judges a revocation, and reports an unread key holder as unchecked, never refused or checked (§8.1 step 5a, §8.2 step 8a)
 - [ ] Produces error codes per §11
-- [ ] Rejects unknown `v`; preserves unknown fields on relay
+- [ ] Rejects a delegation or action with unknown `v`, and never refuses a revocation over it (§9); preserves unknown fields on relay
 - [ ] Passes every committed test vector in [`test-vectors/`](./test-vectors/)
 
 ## 15. Registry for extensions
