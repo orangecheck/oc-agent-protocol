@@ -71,7 +71,7 @@ We considered three shapes for the authorization primitive:
 2. **Embedded DSL** — a small Lisp or expression language evaluated by the verifier. Rejected: verifier complexity balloons, and a subset of real-world scopes becomes Turing-complete enough that "does S_exercised fit S_granted" is undecidable in the worst case.
 3. **Declarative scope strings with a constraint registry** — shipped. The grammar is simple enough to parse in a hundred lines, powerful enough to express "send at most 1000 sats via Lightning to a specific node, ten times, until Friday," and structurally limited so that sub-scope containment is always decidable.
 
-Scope strings are the protocol's contract with both humans and verifiers. A user reading `ln:send(max_sats<=1000, node=03abc…)` in a wallet signing prompt understands it immediately. A verifier checking `ln:send(max_sats=500, node=03abc…)` against it applies a fixed algorithm (§SPEC 7.4) and gets a deterministic answer.
+Scope strings are the protocol's contract with both humans and verifiers. A user reading `ln:send(max_sats<=1000, node=03abc…)` in the scope their client shows understands it immediately; the wallet then signs the delegation's id. A verifier checking `ln:send(max_sats=500, node=03abc…)` against it applies a fixed algorithm (§SPEC 7.4) and gets a deterministic answer.
 
 The trade-off: some authorizations cannot be expressed without a new registered constraint key. That is deliberate. Adding a key requires a spec PR, which forces cross-implementation coordination. The cost is friction for exotic scopes; the benefit is that every compliant verifier knows exactly what the registered keys mean.
 

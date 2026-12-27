@@ -4,6 +4,10 @@ All notable changes to the OC Agent Protocol specification.
 
 ## [Unreleased]
 
+### Changed — 2026-12-27
+
+- **WHY.md, why scope strings.** The scope string is read where the client shows it; the wallet signs the delegation's id (SPEC §4.5), not the scope text. No rule changes.
+
 ### Changed — 2026-12-18
 
 - **§8.1 step 5a, the key holder's read floor.** A verifier that checks key holders reads the principal's key-holder records to the read floor of OC Attest `KEY-HOLDER.md` §7, no longer §10.4's; step 8a, `SUB-DELEGATION.md` and `FEDERATION.md` read as step 5a does. Key records carry a write quorum of their own, three (`KEY-HOLDER.md` 1.1.0 §9), so that floor is three of five. §10.4 is unchanged: a revocation's absence keeps the write quorum of 2 (§9.4) and the floor of four of five. No canonical-message, id, signature or vector change.
