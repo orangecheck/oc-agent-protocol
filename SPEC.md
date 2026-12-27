@@ -22,7 +22,7 @@
 ## 1. Actors
 
 - **Principal** — the party who grants authority. Holds a Bitcoin address capable of BIP-322 signing. Writes **delegations** and **revocations**.
-- **Agent** — the party acting under delegated authority. Also holds a Bitcoin address capable of BIP-322 signing. Signs **agent-actions** referencing a delegation. Typically a software agent (AI, scheduled job, robo-signer), but the protocol makes no assumption about the agent's nature.
+- **Agent** — the party acting under delegated authority. Also holds a Bitcoin address capable of BIP-322 signing. Signs **agent-actions** referencing a delegation, and may sign a **revocation** of its own delegation (§9.5). Typically a software agent (AI, scheduled job, robo-signer), but the protocol makes no assumption about the agent's nature.
 - **Verifier** — any party reading an agent-action to confirm authority, scope, and (optionally) stake. Never consults a proprietary endpoint; verification is a pure function of the envelopes plus Nostr / OTS / Bitcoin chain data available to the verifier.
 - **Directory** — a Nostr relay (or set of relays) that stores published delegation and revocation events for durable public discovery. Optional — delegations MAY travel out-of-band.
 
@@ -44,7 +44,7 @@ OC Agent defines three v1.0 envelope types and two additive extensions (v1.1 sub
 |---|---|---|---|
 | **Delegation** | `agent-delegation` | 30083 | Principal grants an agent authority over a scoped action set, bounded by expiry and optional stake. v1.2 adds an optional confidential mode where the scope list is sealed via OC Lock — see [`PRIVATE-SCOPE.md`](./PRIVATE-SCOPE.md). |
 | **Agent-action** | `agent-action` | 30084 | Agent executes an action within a granted delegation; produces a stamped envelope that cites the delegation. Reuses [OC Stamp v1](https://github.com/orangecheck/oc-stamp-protocol) envelope **structure** (canonical message shape, BIP-322 sig, OTS anchor field) on a separate Nostr kind. |
-| **Revocation** | `agent-revocation` | 30085 | Principal (or delegated revocation holder) burns a delegation ahead of its natural expiry. |
+| **Revocation** | `agent-revocation` | 30085 | The principal or the agent burns a delegation ahead of its natural expiry (§9.5). |
 | **Sub-delegation** _(v1.1)_ | `agent-subdelegation` | 30086 | An agent grants a *narrower* slice of its authority to another agent. Strictly narrowing in scope and time. See [`SUB-DELEGATION.md`](./SUB-DELEGATION.md) for the normative extension. Sub-delegations MAY also use private-scope mode. |
 
 Within the OrangeCheck family's 30078–30115 range (30078 = OC Attest, OC Lock, OC Pledge and OC Chat, told apart by the `d` tag, which for an OC Attest attestation is its bare id; 30080–30082 = OC Vote; the full registry is public at [ochk.io/docs/ecosystem/nostr-kind-30078](https://ochk.io/docs/ecosystem/nostr-kind-30078)):
@@ -60,7 +60,7 @@ Each envelope is independently verifiable:
 
 - A **delegation** is authentic iff its BIP-322 signature verifies under the principal's address.
 - An **agent-action** is authentic iff (a) its BIP-322 signature verifies under the agent's address and (b) the referenced delegation verifies and (c) the action's scope exercise is within the delegation's granted scope set.
-- A **revocation** is authentic iff its BIP-322 signature verifies under the principal's address (or, if the delegation granted it, the agent's address).
+- A **revocation** is authentic iff its BIP-322 signature verifies under the delegation's principal address or its agent address, whatever `revocation.holders` says (§9.5).
 
 ## 4. Delegation envelope
 
